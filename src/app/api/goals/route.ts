@@ -1,0 +1,21 @@
+import { db } from "@/lib/db";
+import { jsonBody, validAmount, validDate } from "@/lib/validation";
+
+export async function GET() {
+  const goals = db.prepare(`SELECT g.id,g.name,g.target_amount AS targetAmount,g.target_date AS targetDate,COALESCE(SUM(c.amount),0) AS saved
+    FROM savings_goals g LEFT JOIN savings_contributions c ON c.goal_id=g.id GROUP BY g.id ORDER BY g.target_date,g.id`).all() as Array<Record<string, unknown>>;
+  const contributions = db.prepare("SELECT id,goal_id AS goalId,amount,date,note FROM savings_contributions ORDER BY date DESC,id DESC").all();
+  return Response.json({ goals, contributions });
+}
+export async function POST(request: Request) {
+  const b=await jsonBody(request); if(!b||typeof b.name!=="string"||!b.name.trim()||b.name.trim().length>80||!validAmount(b.targetAmount)||!validDate(b.targetDate)) return Response.json({error:"Periksa nama, nominal target, dan tanggal."},{status:400});
+  const r=db.prepare("INSERT INTO savings_goals(name,target_amount,target_date) VALUES(?,?,?)").run(b.name.trim(),b.targetAmount,b.targetDate); return Response.json({id:Number(r.lastInsertRowid)},{status:201});
+}
+export async function PUT(request: Request) {
+  const b=await jsonBody(request); if(!b||!Number.isSafeInteger(b.id)||typeof b.name!=="string"||!b.name.trim()||b.name.trim().length>80||!validAmount(b.targetAmount)||!validDate(b.targetDate))return Response.json({error:"Data target tabungan tidak valid."},{status:400});
+  const r=db.prepare("UPDATE savings_goals SET name=?,target_amount=?,target_date=? WHERE id=?").run(b.name.trim(),b.targetAmount,b.targetDate,b.id); return r.changes?Response.json({ok:true}):Response.json({error:"Target tidak ditemukan."},{status:404});
+}
+export async function DELETE(request: Request) {
+  const id=Number(new URL(request.url).searchParams.get("id")); if(!Number.isSafeInteger(id)||id<1)return Response.json({error:"ID tidak valid."},{status:400});
+  const r=db.prepare("DELETE FROM savings_goals WHERE id=?").run(id); return r.changes?Response.json({ok:true}):Response.json({error:"Target tidak ditemukan."},{status:404});
+}
