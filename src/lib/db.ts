@@ -1,6 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
+import { readTransactionsWithoutAggregate } from "@/lib/financial-precision";
 
 const dataDir = path.join(process.cwd(), "data");
 mkdirSync(dataDir, { recursive: true });
@@ -44,5 +45,5 @@ PRAGMA foreign_keys = ON;`);
 
 export type Transaction = { id: number; type: "income" | "expense"; amount: number; category: string; description: string; date: string };
 export function listTransactions() {
-  return db.prepare("SELECT id,type,amount,category,description,date FROM transactions ORDER BY date DESC,id DESC").all() as unknown as Transaction[];
+  return readTransactionsWithoutAggregate(db) as Transaction[];
 }

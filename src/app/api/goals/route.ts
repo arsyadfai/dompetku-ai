@@ -1,9 +1,15 @@
 import { db } from "@/lib/db";
-import { jsonBody, validAmount, validDate } from "@/lib/validation";
+import { jakartaToday, jsonBody, validAmount, validDate } from "@/lib/validation";
+import { listSavingsGoalSummaries } from "@/lib/savings-goals";
+import { FinancialPrecisionError } from "@/lib/financial-precision";
 
 export async function GET() {
-  const goals = db.prepare(`SELECT g.id,g.name,g.target_amount AS targetAmount,g.target_date AS targetDate,COALESCE(SUM(c.amount),0) AS saved
-    FROM savings_goals g LEFT JOIN savings_contributions c ON c.goal_id=g.id GROUP BY g.id ORDER BY g.target_date,g.id`).all() as Array<Record<string, unknown>>;
+  let goals: ReturnType<typeof listSavingsGoalSummaries>;
+  try { goals = listSavingsGoalSummaries(db, jakartaToday()); }
+  catch(error) {
+    if(error instanceof FinancialPrecisionError)return Response.json({error:error.message},{status:422});
+    throw error;
+  }
   const contributions = db.prepare("SELECT id,goal_id AS goalId,amount,date,note FROM savings_contributions ORDER BY date DESC,id DESC").all();
   return Response.json({ goals, contributions });
 }

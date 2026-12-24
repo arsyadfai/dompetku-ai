@@ -1,12 +1,14 @@
 {
-  "name": "dompetku-ai",
+  "name": "pundira",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "node --experimental-sqlite ./node_modules/next/dist/bin/next dev",
     "build": "node --experimental-sqlite ./node_modules/next/dist/bin/next build",
     "start": "node --experimental-sqlite ./node_modules/next/dist/bin/next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-sqlite --experimental-strip-types --test src/lib/*.test.mjs"
   },
   "dependencies": {
     "motion": "^15.0.3",

@@ -13,8 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "DompetKu ERP — Keuangan",
-  description: "Pengelolaan keuangan pribadi dengan transaksi, laporan, dan insight berbasis data.",
+  title: "Pundira — Keuangan Pribadi",
+  description: "Pundira membantu mengelola transaksi, laporan, anggaran, dan insight keuangan pribadi.",
+  applicationName: "Pundira",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

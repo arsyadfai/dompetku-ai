@@ -1,13 +1,19 @@
-import { db } from "@/lib/db";
+import { db, listTransactions } from "@/lib/db";
 import { categories, jsonBody, validAmount, validMonth } from "@/lib/validation";
+import { aggregateBudgetSpendingSafely, attachBudgetSpendingStatus } from "@/lib/financial-precision";
+import { FinancialPrecisionError } from "@/lib/financial-precision";
 
 export async function GET(request: Request) {
   const month = new URL(request.url).searchParams.get("month");
   if (!validMonth(month)) return Response.json({ error: "Bulan tidak valid." }, { status: 400 });
-  const rows = db.prepare(`SELECT b.id,b.category,b.amount,b.month,COALESCE(SUM(t.amount),0) AS spent
-    FROM monthly_budgets b LEFT JOIN transactions t ON t.category=b.category AND t.type='expense' AND substr(t.date,1,7)=b.month
-    WHERE b.month=? GROUP BY b.id ORDER BY b.category`).all(month);
-  return Response.json(rows);
+  try {
+    const rows = db.prepare("SELECT id,category,amount,month FROM monthly_budgets WHERE month=? ORDER BY category").all(month) as Array<{ id: number; category: string; amount: number; month: string }>;
+    const spentByCategory = aggregateBudgetSpendingSafely(listTransactions(), month);
+    return Response.json(attachBudgetSpendingStatus(rows, spentByCategory));
+  } catch (error) {
+    if (error instanceof FinancialPrecisionError) return Response.json({ error: error.message }, { status: 422 });
+    throw error;
+  }
 }
 export async function POST(request: Request) {
   const b = await jsonBody(request);

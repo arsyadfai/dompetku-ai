@@ -1,4 +1,4 @@
-﻿# DompetKu AI UI redesign: audit and design decisions
+﻿# Pundira UI redesign: audit and design decisions
 
 ## Audit snapshot (2026-12-24)
 

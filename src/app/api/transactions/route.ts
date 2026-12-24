@@ -1,21 +1,34 @@
-import { db, listTransactions } from "@/lib/db";
-
-const categories = ["Penjualan", "Operasional", "Gaji", "Pemasaran", "Transportasi", "Makanan", "Tagihan", "Lainnya"];
-function valid(body: Record<string, unknown>) {
-  return (body.type === "income" || body.type === "expense") && Number.isSafeInteger(body.amount) && Number(body.amount) > 0 && typeof body.category === "string" && categories.includes(body.category) && typeof body.description === "string" && body.description.trim().length > 0 && body.description.length <= 160 && typeof body.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.date) && !Number.isNaN(Date.parse(`${body.date}T00:00:00Z`)) && new Date(`${body.date}T00:00:00Z`).toISOString().slice(0,10) === body.date;
+import { db } from "@/lib/db";
+import { validTransaction } from "@/lib/validation";
+import { assertTransactionWriteIsSafe, FinancialPrecisionError, getTransactionReadPayload } from "@/lib/financial-precision";
+export async function GET() {
+  try { return Response.json(getTransactionReadPayload(db)); }
+  catch (error) {
+    if (error instanceof FinancialPrecisionError) return Response.json({ error: error.message }, { status: 422 });
+    throw error;
+  }
 }
-export async function GET() { return Response.json(listTransactions()); }
 export async function POST(request: Request) {
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400 }); }
-  if (!valid(body)) return Response.json({ error: "Periksa kembali data transaksi." }, { status: 400 });
+  if (!validTransaction(body)) return Response.json({ error: "Periksa kembali data transaksi dan pastikan tanggal tidak melewati hari ini." }, { status: 400 });
+  try { assertTransactionWriteIsSafe(db, { type: body.type as "income" | "expense", amount: body.amount as number }); }
+  catch (error) {
+    if (error instanceof FinancialPrecisionError) return Response.json({ error: error.message }, { status: 422 });
+    throw error;
+  }
   const result = db.prepare("INSERT INTO transactions(type,amount,category,description,date) VALUES(?,?,?,?,?)").run(body.type, body.amount, body.category, (body.description as string).trim(), body.date);
   return Response.json({ id: Number(result.lastInsertRowid) }, { status: 201 });
 }
 export async function PUT(request: Request) {
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400 }); }
-  if (!Number.isInteger(body.id) || !valid(body)) return Response.json({ error: "Periksa kembali data transaksi." }, { status: 400 });
+  if (!Number.isInteger(body.id) || !validTransaction(body)) return Response.json({ error: "Periksa kembali data transaksi dan pastikan tanggal tidak melewati hari ini." }, { status: 400 });
+  try { assertTransactionWriteIsSafe(db, { type: body.type as "income" | "expense", amount: body.amount as number }, body.id as number); }
+  catch (error) {
+    if (error instanceof FinancialPrecisionError) return Response.json({ error: error.message }, { status: 422 });
+    throw error;
+  }
   const result = db.prepare("UPDATE transactions SET type=?,amount=?,category=?,description=?,date=? WHERE id=?").run(body.type, body.amount, body.category, (body.description as string).trim(), body.date, body.id);
   return result.changes ? Response.json({ ok: true }) : Response.json({ error: "Transaksi tidak ditemukan." }, { status: 404 });
 }

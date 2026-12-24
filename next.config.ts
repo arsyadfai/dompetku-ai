@@ -5,6 +5,14 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.18.23", "127.0.0.1"],
   cacheComponents: true,
   partialPrefetching: true,
+  images: {
+    localPatterns: [
+      {
+        pathname: "/brand/**",
+        search: "?v=3",
+      },
+    ],
+  },
   turbopack: {
     rules: {
       "*.css": {
