@@ -170,3 +170,10 @@ memiliki autentikasi. Mode demo tidak membuka SQLite pribadi, tidak melakukan
 seed ke database, tidak menulis data, dan tidak memanggil Gemini. Jangan
 mengunggah database pribadi atau API key ke deployment demo. Mode pribadi
 tetap hanya untuk penggunaan lokal sampai autentikasi dan isolasi akun tersedia.
+
+### Navigasi transaksi dan tema
+
+Daftar transaksi dan buku besar menampilkan maksimal sepuluh catatan per
+halaman. Filter bulan buku besar tidak mengubah saldo berjalan yang dihitung
+dari riwayat lengkap. Antarmuka mengikuti preferensi terang/gelap sistem dan
+menyesuaikan kontras logo yang sama.

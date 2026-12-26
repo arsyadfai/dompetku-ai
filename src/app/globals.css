@@ -356,3 +356,35 @@ tbody td{font-size:13px;padding:13px 10px}
 .demo-notice span{color:var(--ink-soft);line-height:1.5}
 .primary-btn:disabled,.mobile-tx-actions button:disabled,.row-actions button:disabled,.budget-buttons button:disabled,.contribution-row button:disabled,.text-button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:760px){.demo-notice{display:block;padding:10px 12px;font-size:12px}.demo-notice b{display:block;margin-bottom:4px}}
+
+/* Bounded transaction lists; ledger balances always use the full history. */
+.pagination{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:12px;border-top:1px solid var(--rule)}
+.pagination-count,.pagination-page,.ledger-filter>span{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.pagination-controls{display:flex;align-items:center;gap:8px}
+.pagination-controls button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:0 10px;border:1px solid var(--rule);background:var(--surface);font-size:12px;font-weight:600;color:var(--accent)}
+.pagination-controls button:not(:disabled):hover{background:var(--accent-soft)}
+.pagination-controls button:disabled{opacity:.45;cursor:not-allowed}
+.pagination-controls svg{width:16px;height:16px}
+.pagination-page{white-space:nowrap}
+.ledger-filter{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 0}
+.ledger-filter label{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+.ledger-filter select{min-height:44px;max-width:100%;padding:7px 12px;border:1px solid var(--rule);background:var(--surface);color:var(--ink)}
+@media(max-width:760px){.pagination{flex-direction:column;align-items:stretch;gap:8px}.pagination-controls{justify-content:space-between}.pagination-controls button{flex:1}.pagination-count{text-align:center}.ledger-filter{align-items:stretch;flex-direction:column}.ledger-filter label{justify-content:space-between}}
+
+/* Explicit light and dark schemes prevent Android auto-dark from independently
+   darkening the canvas while leaving the original transparent wordmark dark. */
+:root{color-scheme:only light}
+@media(prefers-color-scheme:dark){
+  :root{color-scheme:dark;--canvas:#171c19;--surface:#202621;--sidebar:#1c231f;--ink:#c9eee1;--ink-soft:#bfd0c6;--muted:#a9bcb0;--quiet:#93a79b;--rule:#3d4a41;--rule-soft:#2d3a33;--accent:#91dbc0;--accent-soft:#263d32;--positive:#91dbc0;--positive-soft:#263d32;--negative:#ff9677;--negative-soft:#4c3028;--caution:#f0c487;--brand-green:#91dbc0;--brand-orange:#de8d72}
+  .brand-wordmark img,.topbar-wordmark img,.brand-mark img,.analyst-mark img{filter:invert(1) hue-rotate(180deg)}
+  .nav-item:hover,.collapse-btn:hover,tbody tr:hover td{background:var(--rule-soft)}
+  .local-badge,.demo-notice,.overview-goal-card,.onboarding-receipt,.analyst-mark{background:var(--accent-soft);border-color:var(--rule);color:var(--ink)}
+  .metric-grid>.hero-metric{background:#095744;border-color:#246b57}
+  .primary-btn,.analyst-cta{background:#125841;border-color:#42866f;color:#f2fff8}
+  .primary-btn:hover:not(:disabled),.analyst-cta:hover:not(:disabled){background:#1b6f52;border-color:#61a98d;color:#fff}
+  .analyst-mark span{background:#125841;color:#fff}
+  .legend-out,.scaled-bar.expense-bar{background:var(--brand-orange)}
+  .type-pill.expense{background:var(--negative-soft);color:var(--negative)}
+  .planning-summary-loading,.dashboard-loading span,.dashboard-loading div,.analysis-skeleton{background:linear-gradient(90deg,var(--rule-soft),var(--surface),var(--rule-soft))}
+  ::selection{background:#376e58;color:#fff}
+}

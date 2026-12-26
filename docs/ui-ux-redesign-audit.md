@@ -79,3 +79,14 @@ schema, validation, financial calculations, and existing tests intact.
 - **Accessibility:** maintain the existing dialog focus handling, use SVG
   metric icons, improve text contrast, and expose actual chart values to
   keyboard users. No new frontend dependencies.
+
+## Mobile review follow-up (2026-12-26)
+
+- The transaction list and ledger display at most ten records per page. Filters
+  reset pagination, and the ledger has a month selector. A page or month
+  selection only changes the visible rows: running balances are computed in
+  chronological order across the complete transaction history first.
+- Explicit system light/dark palettes preserve the square cards and brand.
+  In dark mode the existing transparent wordmark and symbol receive a
+  contrast-enhancing CSS treatment (including the analyst mark), retaining
+  their shape and colored accent. No new logo assets or dependencies.
