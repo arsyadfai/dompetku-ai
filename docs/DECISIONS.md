@@ -44,15 +44,15 @@ Catat keputusan dengan format:
 - **Belum diputuskan.**
 
 ### DEC-007 — Database production
-- **Status:** Decision needed
+- **Status:** Accepted (27 Desember 2026 WIB; Supabase PostgreSQL dipilih, PoC pending)
 - **Kandidat utama untuk PoC:** Supabase managed PostgreSQL (terintegrasi Auth); verifikasi persistence, pooling dan restore.
 - **Kriteria:** persistence, concurrency, backup/restore, migration, connection pooling, biaya.
-- **Belum diputuskan.**
+- **Keputusan:** Supabase PostgreSQL; migrasi hanya setelah PoC persistence, RLS, pooling/restore.
 
 ### DEC-008 — Authentication provider/implementation
-- **Status:** Decision needed
+- **Status:** Accepted (27 Desember 2026 WIB; Supabase Auth dipilih, PoC pending)
 - **Kriteria:** keamanan sesi, integrasi Next.js, ownership enforcement, biaya, kemudahan pemeliharaan.
-- **Kandidat utama untuk PoC:** Supabase Auth. Email/password sesuai PRD, logout, expiry, proteksi brute force, dan isolasi data; Google OAuth opsional untuk pilot.
+- **Keputusan:** Supabase Auth; tidak menggunakan Better Auth/Clerk. Email/password sesuai PRD, logout, expiry, proteksi brute force, dan isolasi data; Google OAuth opsional untuk pilot.
 
 ### DEC-009 — Email verification dan password recovery
 - **Status:** Decision needed
