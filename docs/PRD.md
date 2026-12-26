@@ -2,14 +2,15 @@
 
 - **Produk:** Pundira
 - **Dokumen:** PRD
-- **Versi:** 1.0-draft
-- **Tanggal:** 24 Desember 2026
+- **Versi:** 1.1-draft
+- **Tanggal:** 27 Desember 2026 (WIB)
 - **Status:** Draft untuk menjadi sumber kebenaran pengembangan
 - **Platform awal:** Web responsif
+- **Target rilis awal:** beta nonkomersial untuk portofolio dan pengguna terbatas; data nyata hanya setelah release gate terpenuhi.
 
 ## 1. Ringkasan produk
 
-Pundira adalah aplikasi pengelolaan keuangan pribadi berbasis web yang membantu pengguna mencatat transaksi, memahami arus kas, mengelola anggaran, menetapkan tujuan tabungan, dan memperoleh ringkasan analisis berbantuan AI.
+Pundira adalah aplikasi pengelolaan keuangan pribadi (personal finance, bukan pembukuan UMKM) berbasis web yang membantu pengguna mencatat transaksi, memahami arus kas, mengelola anggaran, menetapkan tujuan tabungan, dan memperoleh ringkasan analisis berbantuan AI.
 
 Produk ditujukan untuk penggunaan multi-user secara publik. Setiap pengguna harus memiliki akun dan hanya dapat mengakses data miliknya sendiri. AI adalah fitur pendukung pemahaman, bukan penasihat keuangan profesional dan bukan sumber kebenaran untuk angka transaksi.
 
@@ -46,14 +47,14 @@ Kecuali diputuskan melalui revisi PRD:
 ### 4.2 Rute publik dan privat
 **Planned — belum diimplementasikan**
 - `/` menjadi landing page publik dan dapat dibuka tanpa login.
-- `/login` dan `/register` menjadi rute autentikasi. CTA landing page hanya boleh diarahkan ke rute tersebut setelah halaman dan alur autentikasi tersedia.
+- `/login` dan `/register` menjadi rute autentikasi. `/demo` direncanakan sebagai preview read-only dengan data fiktif; `/dashboard` dan fitur data nyata tetap privat. CTA landing page hanya boleh diarahkan ke rute tersebut setelah halaman dan alur autentikasi tersedia.
 - Dashboard dan seluruh fitur keuangan merupakan area privat dan wajib memerlukan sesi terverifikasi.
 - Kondisi saat ini belum memiliki autentikasi maupun proteksi rute privat. Jangan menyatakan rute atau fitur tersebut telah aman untuk pengguna publik.
 - Domain dan URL deployment belum diputuskan; dokumentasi ini hanya menetapkan path aplikasi.
 
 ### 4.3 Persyaratan akun
 **Planned.** Provider autentikasi, verifikasi email, dan kebijakan pemulihan akun berstatus **Decision needed**.
-- Registrasi dan login menggunakan email serta password.
+- Registrasi dan login menggunakan email serta password, dengan verifikasi dan pemulihan yang diuji sebelum registrasi publik. Google OAuth dapat menjadi opsi beta lebih awal bila konfigurasi dan persetujuan provider tersedia; bukan pengganti diam-diam persyaratan email/password.
 - Logout dan pengelolaan sesi.
 - Password disimpan dengan password hashing yang aman, bukan plaintext.
 - Validasi email dan kebijakan pemulihan akun perlu ditetapkan.
@@ -61,7 +62,7 @@ Kecuali diputuskan melalui revisi PRD:
 - Cookie sesi harus memiliki konfigurasi keamanan yang sesuai (HttpOnly, Secure pada HTTPS, SameSite yang tepat).
 - Setiap endpoint privat memverifikasi identitas dan kepemilikan resource di server.
 
-### 4.3 Isolasi data
+### 4.4 Isolasi data
 **Release blocker**
 - Setiap record privat harus terikat pada user ID.
 - Query baca, ubah, dan hapus wajib dibatasi berdasarkan user ID dari sesi terverifikasi.
@@ -126,6 +127,15 @@ Kecuali diputuskan melalui revisi PRD:
 - AI harus menjelaskan keterbatasan data dan tidak mengarang fakta.
 - API key hanya berada di server.
 
+### 5.7 Smart Capture (Planned — pasca-beta)
+
+- Pengguna login dapat mengunggah foto struk dari web; OCR lokal di browser (kandidat Tesseract.js) membaca merchant, tanggal, total, dan saran kategori.
+- Hasil berupa draft yang dapat dikoreksi. Pengguna wajib mengonfirmasi sebelum server menyimpan transaksi; tidak ada pencatatan otomatis dari hasil OCR mentah.
+- Validasi server, kepemilikan, tanggal Asia/Jakarta, nominal integer positif, deteksi duplikasi/retry, dan feedback bila OCR gagal. Foto tidak disimpan permanen secara default.
+- Tahap berikutnya: satu bot Telegram resmi untuk banyak akun. Hubungkan melalui kode sekali pakai berumur pendek dari akun Pundira yang terautentikasi; pemetaan ID Telegram, webhook terverifikasi, percakapan privat, konfirmasi dan unlink. OCR server perlu pengujian biaya dan waktu eksekusi.
+- WhatsApp resmi hanya dievaluasi setelah Telegram stabil; tidak menjanjikan integrasi gratis atau sinkronisasi rekening bank.
+- Smart Capture adalah input tambahan bagi transaksi, bukan AI agent yang mengubah data tanpa persetujuan.
+
 ## 6. Aturan bisnis wajib
 
 ### 6.1 Kontribusi tabungan
@@ -175,7 +185,7 @@ Kontribusi setelah tanggal target tetap dihitung. Progres di atas 100% diperbole
 ### Privasi
 - Kumpulkan data minimum yang dibutuhkan.
 - Jelaskan data yang disimpan dan tujuan pemrosesannya.
-- Jelaskan bahwa data tertentu dapat dikirim ke penyedia AI untuk menghasilkan analisis, jika fitur AI digunakan.
+- Analisis lokal berbasis angka terverifikasi menjadi default untuk data nyata. Jangan mengirim data finansial pribadi atau foto struk ke Gemini unpaid tier; bila AI eksternal diaktifkan, verifikasi syarat pemrosesan dan biaya, minimalkan data, dan berikan transparansi serta persetujuan yang diperlukan.
 - Jangan memasukkan API key atau data keuangan lengkap ke log.
 - Sediakan kebijakan retensi dan penghapusan akun/data sebelum public launch.
 
@@ -193,7 +203,7 @@ Kontribusi setelah tanggal target tetap dihitung. Progres di atas 100% diperbole
 
 ## 8. Persyaratan AI dan pengendalian biaya
 
-**Release blocker**
+**Release blocker:** analisis lokal yang akurat harus tersedia. AI eksternal untuk data nyata tetap off sampai kontrol di bawah teruji dan provider memenuhi persyaratan pemrosesan data.
 - Gemini API key server-only.
 - Rate limit per user dan per IP sesuai risiko.
 - Kuota penggunaan per user dan batas global.
@@ -233,10 +243,10 @@ Public launch tidak boleh dilakukan sebelum seluruh poin kritis berikut lulus:
 3. Tes isolasi data membuktikan pengguna A tidak dapat membaca/mengubah/menghapus data pengguna B.
 4. Database produksi persisten, backup, dan restore telah diuji.
 5. Gemini key tidak terekspos di browser atau repository.
-6. Rate limit, kuota, budget cap, dan circuit breaker AI berfungsi.
+6. AI eksternal untuk data nyata dinonaktifkan, atau rate limit, kuota, budget cap, circuit breaker dan persyaratan pemrosesan data terbukti; fallback lokal bekerja.
 7. Privacy Policy dan Terms tersedia.
 8. HTTPS, secret production, monitoring, dan error handling siap.
-9. Smoke test produksi untuk transaksi, anggaran, tujuan, kontribusi, dan AI lulus.
+9. Smoke test produksi untuk transaksi, anggaran, tujuan, kontribusi, serta analisis lokal/AI yang diizinkan lulus.
 10. Tidak ada known critical/high security issue yang belum dimitigasi.
 11. Rollback dan incident response dasar terdokumentasi.
 12. Landing page `/` dapat diakses tanpa login, sedangkan dashboard dan fitur keuangan menolak guest setelah autentikasi diterapkan.

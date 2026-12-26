@@ -1,6 +1,6 @@
 # Deployment Runbook — Pundira
 
-Dokumen ini bersifat platform-agnostic. Jangan mengisi langkah spesifik Vercel/VPS sebelum keputusan hosting dibuat.
+Dokumen ini tetap platform-agnostic untuk rilis. Kandidat PoC beta: Vercel + Supabase; langkah provisioning aktual baru dipastikan setelah keputusan/PoC. Hobby Vercel hanya nonkomersial; periksa terms dan batas layanan sebelum publikasi.
 
 ## 1. Sebelum deployment
 
@@ -9,8 +9,8 @@ Dokumen ini bersifat platform-agnostic. Jangan mengisi langkah spesifik Vercel/V
 - [ ] Database production persisten dan dapat diakses dari hosting.
 - [ ] Migrations siap dan sudah diuji pada staging.
 - [ ] Authentication dan user isolation lulus.
-- [ ] AI quota/cost control lulus.
-- [ ] Domain dan HTTPS siap.
+- [ ] Analisis lokal lulus; AI eksternal untuk data nyata nonaktif atau quota/cost/privacy control lulus.
+- [ ] Domain/HTTPS dan redirect OAuth siap; domain khusus dan custom SMTP bila email publik memerlukannya.
 - [ ] Root route `/` disiapkan sebagai landing page publik dan tidak memuat data privat.
 - [ ] Rute `/login` dan `/register` tersedia serta terhubung ke autentikasi yang sudah diuji; jangan publikasikan CTA aktif bila rute belum tersedia.
 - [ ] Dashboard dan fitur keuangan memerlukan autentikasi server-side sebelum akses publik dibuka.
@@ -24,7 +24,7 @@ Dokumen ini bersifat platform-agnostic. Jangan mengisi langkah spesifik Vercel/V
 
 Buat daftar variabel berdasarkan source code aktual. Jangan menebak nama variabel. Minimum kategori:
 - Database connection/credentials.
-- Gemini API key.
+- Gemini API key hanya untuk penggunaan yang terizin; tidak diperlukan untuk analisis lokal.
 - Session/authentication secrets.
 - Application environment/base URL.
 - AI limits and quota configuration.
@@ -70,7 +70,7 @@ Aturan:
 - CRUD transaksi.
 - Budget aggregation.
 - Goal/contribution lifecycle.
-- AI request dan limit.
+- Analisis lokal dan AI request/limit jika provider eksternal diaktifkan.
 - Error response tidak membocorkan detail.
 - Tidak ada API key di browser.
 - Database tetap tersedia setelah restart/redeploy.
@@ -101,3 +101,20 @@ Jika ada dugaan akses data lintas pengguna:
 3. Identifikasi cakupan data dan pengguna terdampak.
 4. Perbaiki authorization dan tambah regression tests.
 5. Ikuti kewajiban pemberitahuan yang berlaku.
+
+## 7. PoC beta (proposed, sebelum deploy data nyata)
+
+1. Verifikasi Vercel runtime Next.js, env separation, redirect URL dan HTTPS; jangan aktifkan billing atau domain berbayar tanpa persetujuan.
+2. Buat project Supabase staging, migration SQL versioned, Auth dan ownership/RLS; test menggunakan akun fiktif A/B serta anonymous, pooling, persistence dan restore.
+3. Uji Google OAuth dan/atau email/password sesuai PRD; registrasi publik email membutuhkan jalur verifikasi/pemulihan yang benar (custom SMTP jika perlu). Jangan log atau commit credential.
+4. Pertahankan demo-only Vercel selama gate auth/data belum lulus. Jangan ubah agar SQLite menerima penulisan serverless.
+5. Setelah seluruh gate rilis terpenuhi, deploy beta terbatas, monitor error/kuota; jangan memakai layanan gratis dengan cara yang melanggar syarat.
+
+Referensi keputusan dan verifikasi ulang:
+- https://vercel.com/pricing
+- https://supabase.com/pricing
+- https://supabase.com/docs/guides/auth/auth-smtp
+- https://supabase.com/docs/guides/database/postgres/row-level-security
+- https://ai.google.dev/gemini-api/terms
+- https://github.com/naptha/tesseract.js
+- https://core.telegram.org/bots

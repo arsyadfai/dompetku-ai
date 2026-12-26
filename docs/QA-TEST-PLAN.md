@@ -13,6 +13,8 @@ Setiap hasil harus mencatat:
 
 Build/test lulus bukan bukti browser QA lulus.
 
+Baseline 27 Desember 2026 WIB: UI branch `1333fe1c` dilaporkan 59/59 tests lulus, typecheck, lint file yang berubah dan production build lulus; smoke demo mobile 375px dark/light, pagination transaksi/ledger dan filter bulan telah diverifikasi. Ini tidak menutup seluruh browser checklist desktop/mobile CRUD, aksesibilitas, atau auth. Ulangi pada baseline gabungan dengan database uji, tanpa data pribadi.
+
 ## 2. Automated checks
 
 Jalankan dari root repository sesuai scripts yang tersedia:
@@ -99,7 +101,9 @@ Setelah auth diterapkan:
 - [ ] User B hanya melihat data B.
 - [ ] A tidak dapat membaca ID transaksi B.
 - [ ] A tidak dapat mengubah/menghapus transaksi B.
-- [ ] A tidak dapat membaca/mengubah goal, contribution, atau budget B.
+- [ ] A tidak dapat membaca/mengubah/menghapus goal, contribution, atau budget B; A tidak dapat membuat contribution pada goal B.
+- [ ] A tidak dapat melihat agregat/report/analis B; uji query langsung melalui kebijakan RLS.
+- [ ] Demo selalu data fiktif dan semua metode mutasi ditolak; mode nyata tanpa konfigurasi valid gagal tertutup.
 - [ ] Mengubah `user_id` di request tidak memberi akses.
 - [ ] Logout mencabut sesi.
 - [ ] Expired/invalid session ditolak.
@@ -127,7 +131,7 @@ Setelah deploy ke staging/production:
 - [ ] CRUD transaksi berhasil.
 - [ ] Budget read/calculation benar.
 - [ ] Goal dan contribution berhasil.
-- [ ] AI berhasil dalam kuota.
+- [ ] Analisis lokal berhasil; bila AI eksternal untuk data nyata diaktifkan, uji provider yang diizinkan dalam kuota.
 - [ ] Database tetap persisten setelah redeploy/restart.
 - [ ] Backup tersedia dan restore pernah diuji.
 - [ ] Monitoring menerima error test yang aman.
@@ -140,6 +144,14 @@ Setelah deploy ke staging/production:
 - Secret/API key exposure.
 - Data loss atau perhitungan keuangan yang salah.
 - Database tidak persisten.
-- AI cost control tidak berfungsi.
+- AI eksternal aktif tanpa kontrol biaya/privasi; atau fallback lokal tidak berfungsi.
 - Critical/high security issue tanpa mitigasi.
 - Backup/restore tidak tersedia.
+
+## 10. Smart Capture regression (pasca-beta)
+
+- [ ] Foto buram / hasil OCR kosong / total ambigu / tanggal invalid tidak menghasilkan transaksi otomatis.
+- [ ] Koreksi draft, cancel dan confirm diuji; perubahan hanya setelah confirm dan ownership benar.
+- [ ] Retry webhook/submit dan struk ganda tidak menghasilkan pencatatan duplikat tanpa konfirmasi baru.
+- [ ] Kode Telegram kedaluwarsa/terpakai, webhook secret salah, chat grup, akun tidak tertaut, unlink, dan konfirmasi lintas user ditolak.
+- [ ] Tidak ada foto struk atau token bot di log, client bundle ataupun data demo.

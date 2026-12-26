@@ -71,12 +71,12 @@ Next.js application
   |
   +--> Managed persistent database
   |
-  +--> Gemini API (server-side only)
+  +--> Analisis lokal (default); AI eksternal server-only jika diizinkan
   |
   +--> Monitoring / error reporting
 ```
 
-Target database dan hosting masih **Decision needed**. Managed PostgreSQL adalah kandidat, bukan keputusan final.
+Target database dan hosting masih **Decision needed** sampai PoC. Kandidat utama beta: Next.js pada Vercel (nonkomersial pada Hobby), Supabase Auth + PostgreSQL persisten. Jangan mengklaim stack sudah terpasang; SQLite lokal tetap dipertahankan untuk baseline hingga migrasi teruji.
 
 ## 5. Domain boundaries yang disarankan
 
@@ -99,6 +99,8 @@ Aturan:
 - Read/update/delete harus memeriksa owner dalam query atau transaksi otorisasi yang aman.
 - ID resource yang valid tidak berarti user berhak mengaksesnya.
 - Tes cross-user wajib ada untuk tiap resource.
+- Kandidat PostgreSQL: `user_id` UUID NOT NULL dengan foreign key yang sesuai; index ownership dan parent-child ownership untuk contribution/goal; RLS per resource sebagai pertahanan tambahan, bukan pengganti pengecekan server. Gunakan sesi terverifikasi dan client/koneksi yang tidak membypass RLS untuk request user; jika service role diperlukan, isolasikan untuk tugas administratif dan jangan expose di browser.
+- Migrasi data lokal milik pengguna hanya melalui prosedur ekspor/impor terotorisasi dengan mapping owner eksplisit; jangan menjadikan data lokal lama sebagai fixture demo.
 
 ## 7. Database migration principles
 
@@ -121,3 +123,11 @@ Minimum:
 - Alert untuk error rate dan batas biaya.
 
 Hindari logging password, session token, API key, atau isi keuangan sensitif.
+
+## 9. Route dan deployment beta (proposed)
+
+- `/` landing publik, `/demo` read-only fiktif, `/login` dan `/register` autentikasi, `/dashboard` area privat.
+- Server Next.js memverifikasi sesi dan ownership pada setiap API privat. Demo tidak memakai database user maupun AI eksternal.
+- Pada branch UI saat ini Vercel memaksa mode demo-only; guard tidak boleh dibuka untuk aplikasi nyata hingga deployment auth, RLS, persistence, dan tes negatif selesai.
+- Supabase Auth/session + koneksi PostgreSQL/pooling sesuai dokumentasi resmi; secrets disimpan pada deployment host, bukan repository.
+- OCR web lokal menghasilkan draft; API simpan memakai validasi transaksi yang sama. Telegram webhook diverifikasi, akun ditautkan menggunakan kode sekali pakai, retry idempotent, data baru hanya setelah konfirmasi.

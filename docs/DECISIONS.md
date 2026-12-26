@@ -39,25 +39,25 @@ Catat keputusan dengan format:
 
 ### DEC-006 — Hosting production
 - **Status:** Decision needed
-- **Pilihan kandidat:** Vercel, VPS, atau platform lain.
+- **Kandidat utama untuk PoC:** Vercel Hobby bagi beta nonkomersial; untuk penggunaan komersial, pilih plan yang mengizinkan atau platform lain.
 - **Kriteria:** kompatibilitas Next.js/Node, persistence, biaya, operasional, monitoring, dan kemudahan deployment.
 - **Belum diputuskan.**
 
 ### DEC-007 — Database production
 - **Status:** Decision needed
-- **Pilihan kandidat:** managed PostgreSQL atau database lain yang terbukti cocok dengan hosting.
+- **Kandidat utama untuk PoC:** Supabase managed PostgreSQL (terintegrasi Auth); verifikasi persistence, pooling dan restore.
 - **Kriteria:** persistence, concurrency, backup/restore, migration, connection pooling, biaya.
 - **Belum diputuskan.**
 
 ### DEC-008 — Authentication provider/implementation
 - **Status:** Decision needed
 - **Kriteria:** keamanan sesi, integrasi Next.js, ownership enforcement, biaya, kemudahan pemeliharaan.
-- **Persyaratan minimum:** email/password sesuai rencana produk, logout, expiry, proteksi brute force, dan isolasi data.
+- **Kandidat utama untuk PoC:** Supabase Auth. Email/password sesuai PRD, logout, expiry, proteksi brute force, dan isolasi data; Google OAuth opsional untuk pilot.
 
 ### DEC-009 — Email verification dan password recovery
 - **Status:** Decision needed
 - **Kriteria:** risiko akun, provider email, biaya, dan UX.
-- **Jangan mengklaim tersedia sebelum implementasi dan tes.**
+- Supabase SMTP bawaan tidak cocok untuk pendaftaran umum; siapkan custom SMTP/domain bila dibutuhkan, atau batasi pilot ke Google OAuth dengan persetujuan eksplisit. Jangan mengklaim recovery berhasil sebelum diuji.
 
 ### DEC-010 — AI usage limits
 - **Status:** Decision needed
@@ -67,6 +67,20 @@ Catat keputusan dengan format:
 ### DEC-011 — Data retention and account deletion
 - **Status:** Decision needed
 - **Persyaratan:** kebijakan retensi, penghapusan akun, backup retention, dan pemrosesan data oleh provider AI harus terdokumentasi.
+
+### DEC-012 — Demo dan data nyata dipisahkan
+- **Status:** Proposed (27 Desember 2026 WIB)
+- **Keputusan:** pertahankan demo read-only data fiktif. Area nyata hanya aktif setelah auth, ownership dan persistence lulus. Default fail-closed, jangan mengganti guard Vercel yang ada sebelum itu.
+- **Konsekuensi:** portfolio bisa didemokan tanpa membahayakan data nyata.
+
+### DEC-013 — Analisis finansial lokal sebagai default
+- **Status:** Proposed
+- **Keputusan:** Gemini unpaid tidak menerima data pribadi finansial; AI eksternal nonaktif untuk data nyata sampai syarat pemrosesan, transparansi dan kontrol biaya tervalidasi. Fallback lokal tetap berguna.
+
+### DEC-014 — Smart Capture dan bot Telegram setelah beta
+- **Status:** Proposed
+- **Keputusan:** OCR web terlebih dahulu, draft + konfirmasi, tanpa retensi foto default. Telegram webhook dengan akun tertaut dan konfirmasi. WhatsApp resmi kemudian, bila biaya dan kebutuhan layak.
+- **Konsekuensi:** tidak menambah risiko sebelum fondasi multi-user lulus.
 
 ## Template keputusan baru
 

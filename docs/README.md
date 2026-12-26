@@ -15,6 +15,8 @@ Dokumentasi ini menjadi panduan kerja untuk membawa Pundira dari kondisi pengemb
 
 ## Status
 
+Pembaruan 27 Desember 2026 WIB: dokumen asli di main `e156e4f`; branch UI `1333fe1c` (draft PR #1) belum digabung; plan beta menambahkan kandidat Vercel + Supabase, analisis lokal-first, demo terisolasi, dan Smart Capture OCR/Telegram pasca-beta. Ini rencana/keputusan kandidat, bukan status implementasi. Lihat `ROADMAP.md` dan `DECISIONS.md`.
+
 Status awal dokumen ini disusun berdasarkan konteks proyek yang tersedia per 24 Desember 2026. Verifikasi ulang terhadap repository tetap wajib sebelum menganggap setiap item sebagai kondisi terkini.
 
 Gunakan label:
@@ -38,7 +40,7 @@ Rincian kebutuhan ada di `PRD.md`, urutan fase di `ROADMAP.md`, checklist verifi
 
 - Jangan menambah fitur di luar kebutuhan public launch tanpa perubahan PRD yang disetujui.
 - Jangan mengklaim browser QA, keamanan, atau kesiapan produksi hanya berdasarkan build berhasil.
-- Jangan melakukan migrasi database sebelum target hosting dan database diputuskan.
+- Jangan melakukan migrasi database sebelum target hosting dan database diputuskan. Jangan membuka data nyata sebelum auth, RLS, persistence dan cross-user tests lulus.
 - Jangan pernah menaruh `GEMINI_API_KEY` di client, repository, log, atau dokumentasi.
 - Setiap perubahan harus memiliki tes yang relevan dan hasil validasi yang dicatat.
 - Perubahan data keuangan harus menjaga aturan bisnis di PRD.

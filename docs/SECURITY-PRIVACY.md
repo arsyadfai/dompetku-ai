@@ -9,8 +9,8 @@ Dokumen ini adalah checklist persyaratan, bukan klaim bahwa seluruh kontrol tela
 - [ ] Tes cross-user/IDOR.
 - [ ] Session cookie aman dan lifecycle sesi diuji.
 - [ ] Gemini API key hanya berada di server.
-- [ ] Rate limit login dan AI.
-- [ ] Per-user quota dan global AI budget cap.
+- [ ] Rate limit login; AI eksternal wajib dibatasi sebelum diaktifkan.
+- [ ] AI eksternal dinonaktifkan untuk data nyata, atau per-user quota dan global AI budget cap serta syarat pemrosesan data lulus.
 - [ ] HTTPS dan secret management production.
 - [ ] Privacy Policy dan Terms.
 - [ ] Backup dan restore teruji.
@@ -36,6 +36,7 @@ Dokumen ini adalah checklist persyaratan, bukan klaim bahwa seluruh kontrol tela
 - Jangan mengandalkan menyembunyikan ID atau UI sebagai kontrol keamanan.
 - Uji pengguna A mencoba membaca, mengubah, dan menghapus resource pengguna B.
 - Uji ID yang tidak ada dan ID milik pengguna lain tanpa membocorkan keberadaan data.
+- PostgreSQL: terapkan RLS dan index ownership, gunakan kredensial least-privilege, uji relasi contribution/goal lintas pemilik dan jangan memakai service-role bypass untuk request normal.
 
 ## 4. AI endpoint protection
 
@@ -46,7 +47,7 @@ Dokumen ini adalah checklist persyaratan, bukan klaim bahwa seluruh kontrol tela
 - Terapkan timeout dan batas ukuran request/response.
 - Validasi output model sebelum digunakan.
 - Jangan izinkan model mengeksekusi operasi finansial.
-- Jangan mengirim data yang tidak dibutuhkan ke provider.
+- Jangan mengirim data yang tidak dibutuhkan ke provider. Jangan mengirim data finansial pribadi/struk nyata ke Gemini unpaid tier. Analisis lokal default; verifikasi syarat penggunaan, privasi dan persetujuan sebelum mengaktifkan provider eksternal.
 - Tampilkan penjelasan bahwa hasil AI bersifat informasional dan dapat keliru.
 - Siapkan fallback saat provider error/timeout/quota habis.
 - Catat penggunaan dan biaya tanpa menyimpan payload keuangan mentah secara default.
@@ -67,7 +68,7 @@ Sebelum public launch, dokumentasikan:
 - Tujuan penggunaan tiap kategori data.
 - Lama penyimpanan.
 - Penyedia pihak ketiga yang menerima data.
-- Apakah data keuangan dikirim ke Gemini untuk analisis.
+- Apakah data keuangan dikirim ke AI eksternal (default tidak untuk data nyata) dan bagaimana persetujuan, kontrol, serta retensi diterapkan.
 - Cara pengguna meminta ekspor/penghapusan data.
 - Kontak untuk pertanyaan privasi dan dukungan.
 
@@ -101,3 +102,10 @@ Prinsip:
 - Payload terlalu besar atau nominal di luar batas aman.
 - Error database tidak membocorkan query/secret.
 - API key tidak muncul di source map, browser network response, atau client bundle.
+
+## 9. Smart Capture dan Telegram (pasca-beta)
+
+- OCR gagal/salah tidak boleh langsung mencatat transaksi; user mengecek draft, mengoreksi, lalu menyimpan.
+- Jangan menyimpan foto struk permanen secara default; batasi ukuran/jenis file, validasi konten, jangan log foto atau payload struk.
+- Link Telegram dari sesi terverifikasi memakai kode berumur pendek dan sekali pakai; simpan hash kode, cek private chat dan ID pengirim, verifikasi secret webhook, cegah replay dan duplikasi; sediakan unlink.
+- Validasi ownership dan otorisasi setiap langkah, termasuk konfirmasi dan retry. Token bot hanya di server.
