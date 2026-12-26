@@ -14,12 +14,43 @@ alter table public.auth_poc_records force row level security;
 revoke all on table public.auth_poc_records from public, anon, authenticated;
 grant select, insert, update, delete on table public.auth_poc_records to authenticated;
 
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+grant usage on schema private to authenticated;
+
+create or replace function private.auth_poc_session_is_active()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from auth.sessions as session_row
+    where session_row.id::text = (select auth.jwt() ->> 'session_id')
+      and session_row.user_id = (select auth.uid())
+  );
+$$;
+
+revoke all on function private.auth_poc_session_is_active() from public, anon, authenticated;
+grant execute on function private.auth_poc_session_is_active() to authenticated;
+
 create policy "poc records select own" on public.auth_poc_records
-  for select to authenticated using ((select auth.uid()) = user_id);
+  for select to authenticated using (
+    (select auth.uid()) = user_id and (select private.auth_poc_session_is_active())
+  );
 create policy "poc records insert own" on public.auth_poc_records
-  for insert to authenticated with check ((select auth.uid()) = user_id);
+  for insert to authenticated with check (
+    (select auth.uid()) = user_id and (select private.auth_poc_session_is_active())
+  );
 create policy "poc records update own" on public.auth_poc_records
-  for update to authenticated using ((select auth.uid()) = user_id)
-  with check ((select auth.uid()) = user_id);
+  for update to authenticated using (
+    (select auth.uid()) = user_id and (select private.auth_poc_session_is_active())
+  ) with check (
+    (select auth.uid()) = user_id and (select private.auth_poc_session_is_active())
+  );
 create policy "poc records delete own" on public.auth_poc_records
-  for delete to authenticated using ((select auth.uid()) = user_id);
+  for delete to authenticated using (
+    (select auth.uid()) = user_id and (select private.auth_poc_session_is_active())
+  );

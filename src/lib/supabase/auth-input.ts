@@ -35,3 +35,11 @@ export function safeInternalPath(value: string | null, fallback = "/"): string {
     return fallback;
   }
 }
+
+export function hasRecoveryAuthenticationMethod(claims: Record<string, unknown>): boolean {
+  const methods = claims.amr;
+  return Array.isArray(methods) && methods.some((entry) => {
+    if (!entry || typeof entry !== "object") return false;
+    return (entry as Record<string, unknown>).method === "recovery";
+  });
+}

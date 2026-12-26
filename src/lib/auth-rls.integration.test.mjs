@@ -67,10 +67,12 @@ test("auth RLS PoC isolates user A, user B, and anonymous requests", { skip: !re
 
     const { data: anonRows, error: anonReadError } = await anonymous
       .from("auth_poc_records").select("id").eq("id", recordId);
-    assert.equal(anonReadError, null);
-    assert.equal(anonRows.length, 0);
+    assert.equal(anonRows, null);
+    assert.equal(anonReadError?.code, "42501");
+    assert.match(anonReadError?.message ?? "", /permission denied/i);
     const { error: anonInsertError } = await anonymous.from("auth_poc_records").insert({ label: "anonymous" });
-    assert.ok(anonInsertError, "anonymous users must not insert rows");
+    assert.equal(anonInsertError?.code, "42501");
+    assert.match(anonInsertError?.message ?? "", /permission denied/i);
 
     const { data: unchanged, error: unchangedError } = await a
       .from("auth_poc_records").select("label").eq("id", recordId).single();
@@ -95,9 +97,31 @@ test("Auth refresh and local logout invalidate the test refresh token", { skip: 
   const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
   assert.equal(refreshError, null);
   assert.ok(refreshed.session?.access_token);
+  assert.ok(refreshed.session?.refresh_token);
+
+  const refreshedAccessToken = refreshed.session.access_token;
+  const refreshedRefreshToken = refreshed.session.refresh_token;
+  const refreshedUser = client(refreshedAccessToken);
+  const { data: liveRecord, error: liveInsertError } = await refreshedUser
+    .from("auth_poc_records")
+    .insert({ label: `session-live-${crypto.randomUUID()}` })
+    .select("id")
+    .single();
+  assert.equal(liveInsertError, null, "the newest refreshed access token must pass the active-session RLS gate");
+  assert.ok(liveRecord.id);
+  const { error: cleanupError } = await refreshedUser.from("auth_poc_records").delete().eq("id", liveRecord.id);
+  assert.equal(cleanupError, null);
 
   const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
   assert.equal(signOutError, null);
-  const { error: replayError } = await supabase.auth.refreshSession({ refresh_token: refreshTokenA });
-  assert.ok(replayError, "a refresh token must not be reusable after local logout");
+  const { error: replayRefreshError } = await supabase.auth.refreshSession({ refresh_token: refreshedRefreshToken });
+  assert.ok(replayRefreshError, "the latest rotated refresh token must not be reusable after local logout");
+
+  const staleAccessClient = client(refreshedAccessToken);
+  const { error: staleAccessWriteError } = await staleAccessClient
+    .from("auth_poc_records")
+    .insert({ label: `session-replay-${crypto.randomUUID()}` })
+    .select("id");
+  assert.equal(staleAccessWriteError?.code, "42501");
+  assert.match(staleAccessWriteError?.message ?? "", /row-level security/i);
 });

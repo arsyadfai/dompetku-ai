@@ -1,11 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { isDemoOnly } from "@/lib/deployment-mode";
-import { getSupabasePublicConfig } from "@/lib/supabase/config";
+import { isAuthPoCEnabled, getSupabasePublicConfig } from "@/lib/supabase/config";
+import { forwardSupabaseHeaders } from "@/lib/supabase/proxy-headers";
 
 export async function proxy(request: NextRequest) {
   // Keep the portfolio/demo path isolated from Supabase, including on Vercel.
-  if (isDemoOnly()) return NextResponse.next({ request });
+  if (!isAuthPoCEnabled()) return NextResponse.next({ request });
   const config = getSupabasePublicConfig();
   if (!config) return NextResponse.next({ request });
 
@@ -15,7 +15,7 @@ export async function proxy(request: NextRequest) {
       getAll() {
         return request.cookies.getAll();
       },
-      setAll(cookiesToSet) {
+      setAll(cookiesToSet, headers) {
         for (const { name, value } of cookiesToSet) request.cookies.set(name, value);
         response = NextResponse.next({ request });
         for (const { name, value, options } of cookiesToSet) {
@@ -27,6 +27,7 @@ export async function proxy(request: NextRequest) {
             path: "/",
           });
         }
+        forwardSupabaseHeaders(response.headers, headers);
       },
     },
   });

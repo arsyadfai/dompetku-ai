@@ -1,3 +1,5 @@
+import { isDemoOnly } from "../deployment-mode.ts";
+
 export type SupabasePublicConfig = {
   url: string;
   publishableKey: string;
@@ -9,6 +11,7 @@ export function getSupabasePublicConfig(
   const url = env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const publishableKey = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
   if (!url || !publishableKey) return null;
+  if (!publishableKey.startsWith("sb_publishable_") || publishableKey.length === "sb_publishable_".length) return null;
 
   try {
     const parsed = new URL(url);
@@ -18,6 +21,18 @@ export function getSupabasePublicConfig(
   } catch {
     return null;
   }
+}
+
+export function isAuthPoCEnabled(env: Record<string, string | undefined> = process.env): boolean {
+  return !isDemoOnly(env) && getSupabasePublicConfig(env) !== null;
+}
+
+export function getAuthPoCUnavailableReason(
+  env: Record<string, string | undefined> = process.env,
+): "demo" | "configuration" | null {
+  if (isDemoOnly(env)) return "demo";
+  if (!getSupabasePublicConfig(env)) return "configuration";
+  return null;
 }
 
 export function requireSupabasePublicConfig(): SupabasePublicConfig {
