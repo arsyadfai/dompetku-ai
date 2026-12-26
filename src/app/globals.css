@@ -350,3 +350,9 @@ tbody td{font-size:13px;padding:13px 10px}
 }
 .text-button svg{display:inline-block}
 .scaled-column:nth-child(2) .scaled-tooltip{left:0;transform:none}
+/* Server-controlled, read-only portfolio demo. */
+.demo-notice{display:flex;gap:12px;align-items:baseline;border:1px solid #dce7db;background:#edf4ee;color:var(--accent);padding:12px 14px;margin-bottom:16px;font-size:13px}
+.demo-notice b{flex-shrink:0;color:var(--accent)}
+.demo-notice span{color:var(--ink-soft);line-height:1.5}
+.primary-btn:disabled,.mobile-tx-actions button:disabled,.row-actions button:disabled,.budget-buttons button:disabled,.contribution-row button:disabled,.text-button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:760px){.demo-notice{display:block;padding:10px 12px;font-size:12px}.demo-notice b{display:block;margin-bottom:4px}}

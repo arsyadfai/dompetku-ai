@@ -1,4 +1,5 @@
-import { db, listTransactions } from "@/lib/db";
+import { isDemoOnly, demoResponse } from "@/lib/deployment-mode";
+import { demoFinancialReport } from "@/lib/demo-data";
 import { buildFinancialAnalysisContext, type AnalysisRange } from "@/lib/financial-analysis.mjs";
 import { listSavingsGoalSummaries } from "@/lib/savings-goals";
 import { createLocalFinancialReport, parseGeminiReportResponse } from "@/lib/financial-report";
@@ -138,6 +139,8 @@ export async function POST(request: Request) {
 
   const today = jakartaToday();
   const period = getReportPeriod(range as AnalysisRange, today);
+  if (isDemoOnly()) return demoResponse({ report: demoFinancialReport(range as AnalysisRange,today), source: "local", demoOnly: true });
+  const { db, listTransactions } = await import("@/lib/db");
   let transactions;
   let goals;
   try {

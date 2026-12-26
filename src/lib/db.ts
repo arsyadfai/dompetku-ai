@@ -3,6 +3,10 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { readTransactionsWithoutAggregate } from "@/lib/financial-precision";
 
+import { isDemoOnly } from "@/lib/deployment-mode";
+
+if (isDemoOnly()) throw new Error("Database pribadi dinonaktifkan pada mode demo.");
+
 const dataDir = path.join(process.cwd(), "data");
 mkdirSync(dataDir, { recursive: true });
 const globalDb = globalThis as typeof globalThis & { dompetDb?: DatabaseSync };
