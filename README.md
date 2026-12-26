@@ -144,3 +144,36 @@ Analisis AI bersifat informatif, bukan nasihat finansial profesional.
 - [Aset brand](public/brand/): `pundira-symbol.png` dan `pundira-wordmark.png`.
 
 **Arrisyad Faizon** · [GitHub](https://github.com/arsyadfai)
+
+### Demo publik untuk portofolio
+
+Mode demo-only menampilkan transaksi fiktif untuk enam bulan terakhir,
+anggaran, target tabungan, dan ringkasan lokal berdasarkan periode yang dipilih.
+Pengunjung dapat mengeksplorasi dashboard, mencari/memfilter transaksi, melihat
+buku besar, laporan, dan Analis Keuangan. Semua operasi perubahan data ditolak
+oleh server; UI juga menandai kontrol tersebut sebagai nonaktif.
+
+Jalankan demo di Windows PowerShell:
+
+```powershell
+$env:PUNDIRA_DEMO_ONLY="true"
+pnpm dev
+```
+
+Untuk kembali ke mode pribadi lokal, hentikan server, hapus environment variable
+di sesi terminal tersebut (`Remove-Item Env:PUNDIRA_DEMO_ONLY`), lalu jalankan
+kembali.
+
+Untuk hosting publik selain Vercel, tetapkan `PUNDIRA_DEMO_ONLY=true` saat build
+dan runtime. Pada Vercel, demo-only aktif otomatis karena versi saat ini belum
+memiliki autentikasi. Mode demo tidak membuka SQLite pribadi, tidak melakukan
+seed ke database, tidak menulis data, dan tidak memanggil Gemini. Jangan
+mengunggah database pribadi atau API key ke deployment demo. Mode pribadi
+tetap hanya untuk penggunaan lokal sampai autentikasi dan isolasi akun tersedia.
+
+### Navigasi transaksi dan tema
+
+Daftar transaksi dan buku besar menampilkan maksimal sepuluh catatan per
+halaman. Filter bulan buku besar tidak mengubah saldo berjalan yang dihitung
+dari riwayat lengkap. Antarmuka mengikuti preferensi terang/gelap sistem dan
+menyesuaikan kontras logo yang sama.

@@ -52,3 +52,41 @@ The installed UI UX Pro Max search for personal-finance tracker palettes returne
 - Confirm AI copy states only the existing one-shot analysis and local fallback behavior.
 - Confirm grid rules, type roles, separators, and status colors use semantic tokens consistently.
 - Confirm 375px/mobile drawer, keyboard focus, reduced motion, and table overflow are addressed.
+
+## Revision implementation (2026-12-26)
+
+The branch builds on the existing application and keeps its API routes, database
+schema, validation, financial calculations, and existing tests intact.
+
+- **Visual system:** retain the deep green / warm off-white / terracotta brand
+  used in the current application, and preserve the square (zero-radius)
+  card geometry. Use one brand wordmark in the desktop sidebar and one on
+  mobile. The existing Pundira symbol and AI badge remain in Analis keuangan.
+- **Dashboard:** retain actual balances, give chart bars a labeled numerical
+  scale, and show category shares relative to the current month's total.
+  Zero periods are not represented by fake bars. The new-user view supplies
+  a direct transaction action and an optional, clearly labeled illustration
+  that never writes example transactions. Existing budget and goal summaries
+  remain accessible even before any transactions are recorded.
+- **Responsive UI:** prioritize the main balance, convert transactions to
+  readable mobile rows (including their reference and edit/delete actions),
+  and use five mobile navigation choices. Lainnya opens the existing
+  full-navigation drawer with keyboard dismissal and focus restoration.
+- **Analyst:** place the same report-period selector adjacent to the analysis
+  action. Changing the period starts a fresh local summary rather than
+  retaining an AI report from another range. Preserve the existing API,
+  timeout, evidence, and fallback behavior.
+- **Accessibility:** maintain the existing dialog focus handling, use SVG
+  metric icons, improve text contrast, and expose actual chart values to
+  keyboard users. No new frontend dependencies.
+
+## Mobile review follow-up (2026-12-26)
+
+- The transaction list and ledger display at most ten records per page. Filters
+  reset pagination, and the ledger has a month selector. A page or month
+  selection only changes the visible rows: running balances are computed in
+  chronological order across the complete transaction history first.
+- Explicit system light/dark palettes preserve the square cards and brand.
+  In dark mode the existing transparent wordmark and symbol receive a
+  contrast-enhancing CSS treatment (including the analyst mark), retaining
+  their shape and colored accent. No new logo assets or dependencies.
