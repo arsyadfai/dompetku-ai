@@ -15,7 +15,7 @@
 - [x] Lint, typecheck, build, dan diff check terakhir dilaporkan lulus.
 - [ ] Browser QA desktop/mobile.
 - [x] Commit/push dokumen dan UI terverifikasi di GitHub.
-- [ ] Integrasi UI ke main setelah persetujuan review dan uji baseline gabungan; jangan force-push.
+- [x] Integrasi UI dan roadmap ke main `a089628` (PR #1 merged; exact tree QA), 59/59 tests, lint, typecheck, build, demo 7 halaman pada 320/375/768/1440px, CRUD lokal database sintetis, 12 mutasi demo 403. QA produksi/multi-user belum dilakukan.
 - [ ] Autentikasi dan isolasi data multi-user.
 - [ ] Keputusan hosting dan database produksi.
 - [ ] AI quota/cost protection.
@@ -52,7 +52,7 @@
 
 **Tujuan:** menjadikan aplikasi aman untuk banyak pengguna.
 
-- [ ] Validasi kandidat Supabase Auth (email/password + verifikasi/pemulihan, opsional Google OAuth untuk beta). Buat matriks endpoint dan model ownership sebelum implementasi.
+- [x] Pemilik memilih Supabase Auth + PostgreSQL. Desain awal, matriks API dan ownership: [AUTH-DATA-DESIGN.md](AUTH-DATA-DESIGN.md). PoC, review dan verifikasi masih pending.
 - [ ] Rancang tabel user/session dan lifecycle akun.
 - [ ] Rancang user ownership pada semua data privat, termasuk relasi goal/contribution.
 - [ ] Audit setiap Route Handler untuk autentikasi, otorisasi, dan ownership.

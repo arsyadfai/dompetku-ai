@@ -1,0 +1,345 @@
+.authV6 { color-scheme:light; --canvas:#f8f6f1; --surface:#fffefa; --ink:#123c31; --muted:#59665e; --rule:#dfe4db; --accent:#104f3f; --on-accent:#fff; --soft:#e6f1eb; --orange:#c86d50; --negative:#b94b29; --hero:#0d493b; --hero-text:#f5fbf5; --hero-muted:#c3d9cf; --field:#fffefa; --shadow:0 26px 75px #092e2426 }
+@media (prefers-color-scheme: dark) { .authV6 { color-scheme:dark; --canvas:#171c19; --surface:#202621; --ink:#c9eee1; --muted:#a9bcb0; --rule:#3d4a41; --accent:#91dbc0; --on-accent:#133e2d; --soft:#263d32; --orange:#de8d72; --negative:#ff9677; --field:#232d26; --hero:#102d26; --hero-text:#f0faf5; --hero-muted:#b3d5c6; --shadow:0 26px 75px #0005 } }
+.authV6 * { box-sizing:border-box }
+.authV6 { min-width:0 }
+.authV6 { margin:0; background:var(--canvas); color:var(--ink); font-family:Inter,Geist,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif; font-size:16px; line-height:1.5 }
+.authV6 button, .authV6 input, .authV6 a { -webkit-tap-highlight-color:transparent; font:inherit }
+.authV6 button { color:inherit; cursor:pointer }
+.authV6 a { color:var(--accent); text-underline-offset:4px }
+.authV6 button:focus-visible, .authV6 a:focus-visible, .authV6 input:focus-visible { outline:2px solid var(--accent); outline-offset:4px }
+.authV6 button:disabled { cursor:wait; opacity:.7 }
+.authV6 button, .authV6 input, .authV6 a { transition:background .2s,border-color .2s,transform .2s,box-shadow .2s }
+.authV6 button:active:not(:disabled) { transform:translateY(1px) }
+.authV6 .wrapper { display:grid; grid-template-columns:minmax(0,1.08fr) minmax(450px,.92fr); min-height:100svh; max-width:1800px; margin:auto }
+.authV6 .auth-brand { display:flex; align-items:center; gap:12px; text-decoration:none; color:inherit; font-size:25px; font-weight:700; letter-spacing:-1.8px; line-height:1 }
+.authV6 .auth-brand img { width:43px; height:43px; object-fit:contain }
+.authV6 .auth-brand small { font-size:13px; font-weight:500; letter-spacing:0 }
+.authV6 .hero { position:relative; overflow:hidden; background:var(--hero); color:var(--hero-text); padding:44px clamp(35px,5vw,84px) 38px; display:flex; flex-direction:column; min-height:740px; isolation:isolate }
+.authV6 .hero::before { content:""; position:absolute; inset:0; z-index:-1; background-image:linear-gradient(#c5edda0b 1px,transparent 1px),linear-gradient(90deg,#c5edda0b 1px,transparent 1px); background-size:54px 54px; mask-image:linear-gradient(155deg,transparent 6%,#000 50%,transparent 94%) }
+.authV6 .hero::after { content:""; position:absolute; width:700px; height:700px; border:1px solid #b2f4d625; border-radius:50%; left:43%; top:15%; z-index:-1; box-shadow:0 0 0 70px #e1f9e306,0 0 0 140px #e1f9e303 }
+.authV6 .hero-top { display:flex; justify-content:space-between; align-items:center }
+.authV6 .hero .auth-brand img { filter:drop-shadow(0 1px 2px #0003) }
+.authV6 .hero-tag { font-size:11px; letter-spacing:.13em; color:var(--hero-muted); text-transform:uppercase }
+.authV6 .pitch { margin-top:clamp(45px,7vh,94px); position:relative; z-index:2 }
+.authV6 .pitch h1 { font-size:clamp(38px,4.3vw,68px); line-height:1.03; letter-spacing:-.065em; font-weight:650; margin:0; max-width:620px }
+.authV6 .pitch h1 span { color:#a5ddc5 }
+.authV6 .pitch p { max-width:410px; color:var(--hero-muted); margin:18px 0 0; font-size:16px; line-height:1.65 }
+.authV6 .stage { position:relative; min-height:335px; flex:1; display:grid; place-items:center; perspective:1100px; isolation:isolate; padding:32px 0 0; transform-style:preserve-3d }
+.authV6 .hero-bottom { display:flex; align-items:center; justify-content:space-between; gap:16px; color:var(--hero-muted); font-size:12px; margin-top:38px }
+.authV6 .hero-bottom>span:first-child { display:flex; align-items:center; gap:8px }
+.authV6 .hero-bottom i { width:7px; height:7px; background:#a5ddc5; display:inline-block }
+.authV6 .mobilebrand { display:none }
+.authV6 .auth { display:grid; grid-template-rows:auto 1fr auto; padding:34px clamp(30px,5vw,78px); background:var(--canvas) }
+.authV6 .authhead { display:flex; align-items:center; justify-content:flex-end; gap:12px; font-size:14px; color:var(--muted); min-height:50px }
+.authV6 .outline { border:1px solid var(--rule); background:var(--surface); font-size:14px; font-weight:600; padding:10px 16px }
+.authV6 .outline:hover { background:var(--soft); border-color:var(--accent) }
+.authV6 .form-area { align-self:center; width:min(100%,410px); margin:22px auto 46px }
+.authV6 .screen.animate { animation:slidein .42s cubic-bezier(.2,.7,.2,1) }
+@keyframes slidein{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:translateY(0)}}
+.authV6 .step { font-size:12px; font-weight:650; color:var(--muted); letter-spacing:.1em; text-transform:uppercase; margin-bottom:10px }
+.authV6 .screen h2 { font-size:clamp(32px,3.35vw,47px); line-height:1.09; letter-spacing:-.055em; font-weight:650; margin:0 0 12px }
+.authV6 .screen .desc { color:var(--muted); line-height:1.6; margin:0 0 30px }
+.authV6 .fields { display:grid; gap:18px }
+.authV6 .field { display:grid; gap:7px; position:relative }
+.authV6 .field label, .authV6 .label { font-size:14px; font-weight:620; color:var(--ink) }
+.authV6 .field input { display:block; width:100%; min-height:52px; color:var(--ink); background:var(--field); border:1px solid var(--rule); padding:13px 14px; border-radius:0; outline:none }
+.authV6 .field input:focus { border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent) }
+.authV6 .field input::placeholder { color:var(--muted); opacity:.72 }
+.authV6 .passwordwrap { position:relative }
+.authV6 .passwordwrap input { padding-right:88px }
+.authV6 .show { position:absolute; right:8px; top:7px; bottom:7px; display:grid; place-items:center; background:transparent; border:0; font-size:12px; font-weight:650; color:var(--muted); padding:6px }
+.authV6 .show:hover { color:var(--accent); background:var(--soft) }
+.authV6 .row { display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:14px }
+.authV6 .linkbtn { padding:0; border:0; background:transparent; color:var(--accent); font-weight:650; text-align:left; text-underline-offset:4px }
+.authV6 .linkbtn:hover { text-decoration:underline }
+.authV6 .submit { display:flex; align-items:center; justify-content:center; font-weight:650; gap:10px; border:1px solid var(--accent); background:var(--accent); color:var(--on-accent); min-height:55px; width:100%; margin-top:24px; box-shadow:0 6px 16px #0e513320 }
+.authV6 .submit:hover:not(:disabled) { filter:brightness(1.12); transform:translateY(-2px); box-shadow:0 10px 20px #0e51332b }
+.authV6 .submit:active:not(:disabled) { transform:translateY(0) }
+.authV6 .error { color:var(--negative); font-size:13px; min-height:0; margin:12px 0 0 }
+.authV6 .error:empty { display:none }
+.authV6 .hint { font-size:12px; color:var(--muted); line-height:1.55; margin:0 }
+.authV6 .switchline { margin:21px 0 0; text-align:center; font-size:14px; color:var(--muted) }
+.authV6 .authfoot { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; color:var(--muted); font-size:12px; align-items:center }
+.authV6 .authfoot a { color:var(--muted) }
+.authV6 .progress { height:4px; background:var(--rule); display:flex; gap:4px; margin-top:5px }
+.authV6 .progress>i { height:4px; width:25%; background:transparent; transition:background .22s }
+.authV6 .progress>i.on { background:var(--accent) }
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes grow{from{transform:scaleY(.1);opacity:.2}to{transform:scaleY(1);opacity:1}}
+@keyframes float{0%,100%{translate:0 0}50%{translate:0 -8px}}
+@media(max-width:1050px){.authV6 .wrapper { grid-template-columns:minmax(0,1fr) minmax(390px,1fr) }
+.authV6 .hero { padding:36px 32px; min-height:680px }
+.authV6 .hero-tag { display:none }
+.authV6 .auth { padding:30px 32px }
+}
+@media(max-width:760px){
+.authV6 .wrapper { display:block; min-height:100svh }
+.authV6 .hero { display:none }
+.authV6 .auth { min-height:100svh; padding:22px 23px 19px; grid-template-rows:auto 1fr auto }
+.authV6 .authhead { justify-content:space-between; min-height:46px }
+.authV6 .authhead>span { display:none }
+.authV6 .mobilebrand { display:flex }
+.authV6 .auth-brand img { width:36px; height:36px }
+.authV6 .auth-brand { font-size:23px }
+.authV6 .outline { padding:9px 12px }
+.authV6 .form-area { margin:33px auto 30px; max-width:460px }
+.authV6 .screen h2 { font-size:36px }
+.authV6 .screen .desc { margin-bottom:23px }
+.authV6 .authfoot { font-size:11px }
+.authV6 .fields { gap:14px }
+.authV6 .submit { margin-top:19px }
+.authV6 .screen .desc { font-size:15px }
+.authV6 .field input { font-size:16px }
+}
+@media(max-width:370px){.authV6 .auth { padding-inline:17px }
+.authV6 .screen h2 { font-size:32px }
+.authV6 .authhead .outline { font-size:12px }
+.authV6 .row { font-size:13px }
+}
+@media(prefers-reduced-motion:reduce){.authV6 *, .authV6 *::before, .authV6 *::after { scroll-behavior:auto!important; animation:none!important; transition:none!important }
+}
+.authV6 .pitch { margin-top:clamp(30px,5vh,68px) }
+.authV6 .pitch h1 { font-size:clamp(36px,3.9vw,61px) }
+.authV6 .hero { min-height:760px }
+.authV6 .pundi-stage { min-height:355px; max-height:470px; padding-top:12px }
+.authV6 .mascot-wrap { position:relative; width:min(100%,480px); display:grid; justify-items:center; padding-top:12px; isolation:isolate }
+.authV6 .orbit { pointer-events:none; position:absolute; z-index:-1; width:300px; height:300px; top:8px; border:1px solid #a4d6c138; border-radius:50%; opacity:.9 }
+.authV6 .orbit-1 { transform:rotateX(39deg) rotateZ(-19deg) }
+.authV6 .orbit-2 { width:355px; height:355px; top:-12px; transform:rotateX(50deg) rotateZ(22deg); border-style:dashed; opacity:.45 }
+.authV6 .mascot-host { position:relative; display:grid; place-items:center; width:100%; --lookx:0px; --looky:0px }
+.authV6 .mascot-button { border:0; background:none; display:block; width:min(310px,82%); padding:0; transition:transform .2s; line-height:0 }
+.authV6 .mascot-button:hover { transform:scale(1.025) }
+.authV6 .pundi-svg { width:100%; height:auto; overflow:visible; filter:drop-shadow(0 16px 20px #06291d35) }
+.authV6 .pundi-body { transform-origin:169px 245px; animation:pundi-float 3.4s ease-in-out infinite }
+.authV6 .pundi-shadow { transform-origin:center; animation:shadow-pulse 3.4s ease-in-out infinite }
+.authV6 .pundi-coin { transform-box:fill-box; transform-origin:center; animation:coin-float 4s ease-in-out infinite }
+.authV6 .coin-right { animation-delay:-1.7s }
+.authV6 .coin-left { animation-delay:-.4s }
+.authV6 .eyes { transform-origin:168px 185px; animation:pundi-blink 6.1s linear infinite }
+.authV6 .pupils { transform:translate(var(--lookx,0px),var(--looky,0px)); transition:transform .15s }
+.authV6 .closed-eyes, .authV6 .cover-hands, .authV6 .worry { opacity:0 }
+.authV6 .smile, .authV6 .closed-eyes, .authV6 .cover-hands, .authV6 .worry, .authV6 .eyes { transition:opacity .22s ease }
+.authV6 .mascot-host[data-mode=email] .pupils { transform:translate(4px,2px) }
+.authV6 .mascot-host[data-mode=typing] .pupils { transform:translate(-3px,2px) }
+.authV6 .mascot-host[data-mode=cover] .eyes, .authV6 .mascot-host[data-mode=cover] .smile { opacity:0; animation:none }
+.authV6 .mascot-host[data-mode=cover] .closed-eyes, .authV6 .mascot-host[data-mode=cover] .cover-hands { opacity:1 }
+.authV6 .mascot-host[data-mode=cover] .pundi-body { animation:none; transform:rotate(-3deg) }
+.authV6 .mascot-host[data-mode=error] .smile { opacity:0 }
+.authV6 .mascot-host[data-mode=error] .worry { opacity:1 }
+.authV6 .mascot-host[data-mode=error] .pundi-body { animation:pundi-shake .45s ease-out }
+.authV6 .mascot-host[data-mode=strong] .pundi-body, .authV6 .mascot-host[data-mode=success] .pundi-body, .authV6 .mascot-host[data-mode=wave] .pundi-body { animation:pundi-bounce .8s cubic-bezier(.2,.75,.35,1) 1 }
+.authV6 .mascot-host[data-mode=success] .coin-left, .authV6 .mascot-host[data-mode=strong] .coin-left { animation:coin-pop .65s ease-out 1 }
+.authV6 .mascot-caption { margin-top:-3px; position:relative; text-align:center; padding:9px 15px; background:#ffffff0d; border:1px solid #9bd4bd36; max-width:95%; color:var(--hero-text) }
+.authV6 .pundi-label { font-size:11px; font-weight:750; letter-spacing:.13em; color:#a5ddc5 }
+.authV6 .mascot-caption p, .authV6 .mobile-pundi p { margin:2px 0 0; font-size:14px; line-height:1.4; font-weight:550 }
+.authV6 .mobile-pundi { display:none }
+.authV6 .password-checklist { border-left:2px solid var(--rule); padding:9px 0 8px 13px; margin-top:-8px; background:transparent }
+.authV6 .rule-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px; color:var(--muted); font-size:12px }
+.authV6 .rule-heading strong { font-size:13px; color:var(--ink) }
+.authV6 .password-checklist ul { list-style:none; margin:0; padding:0; display:grid; gap:5px }
+.authV6 .password-checklist li { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; line-height:1.35 }
+.authV6 .password-checklist li i { display:grid; place-items:center; width:17px; height:17px; flex:0 0 17px; border:1px solid var(--rule); border-radius:50%; font-size:11px; font-style:normal; color:transparent; background:var(--surface); transition:background .2s,color .2s,transform .3s,border-color .2s }
+.authV6 .password-checklist li.met { color:var(--ink) }
+.authV6 .password-checklist li.met i { color:var(--on-accent); background:var(--accent); border-color:var(--accent); animation:check-pop .26s ease-out }
+.authV6 .password-checklist .progress { margin-top:11px }
+.authV6 .password-checklist .progress>i { width:20% }
+.authV6 .confirmhint { margin-top:-10px }
+.authV6 .confirmhint.met { color:var(--accent) }
+.authV6 .confirmhint.unmatched { color:var(--negative) }
+.authV6 .submit:disabled { cursor:not-allowed; opacity:.52; box-shadow:none }
+.authV6 .error:not(:empty) { border-left:3px solid var(--negative); background:color-mix(in srgb,var(--negative) 9%,var(--surface)); padding:11px 12px }
+.authV6 .field input[aria-invalid=true] { border-color:var(--negative) }
+.authV6 .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0 }
+
+@keyframes check-pop{0%{transform:scale(.75)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes pundi-float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-8px) rotate(.8deg)}}
+@keyframes shadow-pulse{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.94);opacity:.27}}
+@keyframes coin-float{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-9px) rotate(8deg)}}
+@keyframes pundi-blink{0%,44%,47%,100%{transform:scaleY(1)}45%,46%{transform:scaleY(.08)}}
+@keyframes pundi-bounce{0%,100%{transform:translateY(0) scale(1)}30%{transform:translateY(-16px) scale(1.025,.99)}60%{transform:translateY(0) scale(1.05,.95)}80%{transform:translateY(-4px)}}
+@keyframes pundi-shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-5deg)}75%{transform:rotate(4deg)}}
+@keyframes coin-pop{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-23px) rotate(25deg)}}
+@media(max-width:1100px){.authV6 .mascot-caption { margin-top:8px; transform:translateX(-20px) }
+.authV6 .hero { min-height:740px }
+}
+@media(max-width:760px){.authV6 .mobile-pundi { display:flex; align-items:center; gap:13px; min-height:78px; border:1px solid var(--rule); background:var(--soft); padding:7px 14px 7px 7px; margin-bottom:20px }
+.authV6 .mobile-pundi .mascot-host { flex:0 0 76px; width:76px }
+.authV6 .mobile-pundi .mascot-button { width:76px }
+.authV6 .mobile-pundi .pundi-svg { filter:none }
+.authV6 .mobile-pundi .pundi-label { color:var(--accent) }
+.authV6 .mobile-pundi p { color:var(--ink); font-size:13px }
+.authV6 .form-area { margin:22px auto 27px }
+.authV6 .screen h2 { font-size:clamp(30px,8vw,36px) }
+.authV6 .password-checklist li { font-size:13px }
+.authV6 .authfoot { justify-content:space-between }
+}
+@media(prefers-reduced-motion:reduce){.authV6 .pundi-body, .authV6 .pundi-coin, .authV6 .eyes, .authV6 .pundi-shadow, .authV6 .mascot-host[data-mode=error] .pundi-body, .authV6 .mascot-host[data-mode=strong] .pundi-body, .authV6 .mascot-host[data-mode=success] .pundi-body, .authV6 .mascot-host[data-mode=wave] .pundi-body, .authV6 .mascot-host[data-mode=success] .coin-left, .authV6 .mascot-host[data-mode=strong] .coin-left { animation:none!important }
+.authV6 .mascot-host[data-mode=cover] .pundi-body { transform:none }
+.authV6 .pupils { transition:none }
+.authV6 .password-checklist li.met i { animation:none }
+}
+.authV6 .motion-defs { position:absolute; pointer-events:none; width:0; height:0; overflow:hidden }
+.authV6 .wrapper { grid-template-columns:minmax(0,1fr) minmax(0,1fr); position:relative; overflow:hidden; background:var(--canvas); isolation:isolate }
+.authV6 .hero, .authV6 .auth { min-width:0; transition:transform .78s cubic-bezier(.65,0,.35,1); will-change:transform }
+.authV6 .hero { z-index:2; clip-path:url(#pundi-liquid); padding-inline:clamp(40px,5vw,80px); background:var(--hero) }
+.authV6 .auth { z-index:1; position:relative; min-width:0 }
+.authV6 .wrapper[data-position=login]>.hero, .authV6 .wrapper[data-position=login]>.auth { transform:translateX(0) }
+.authV6 .wrapper[data-position=register]>.hero { transform:translateX(100%) }
+.authV6 .wrapper[data-position=register]>.auth { transform:translateX(-100%) }
+.authV6 .wrapper.swapping .screen.animate { animation:form-reveal .78s cubic-bezier(.2,.65,.2,1) both }
+.authV6 .wrapper.swapping .pundi-body { animation:swap-pundi .78s cubic-bezier(.22,.72,.28,1) both }
+.authV6 .wrapper.swapping .pundi-coin { animation:swap-coin .78s cubic-bezier(.22,.72,.28,1) both }
+
+@keyframes form-reveal{0%{opacity:0;transform:translateX(14px)}30%{opacity:0;transform:translateX(14px)}100%{opacity:1;transform:translateX(0)}}
+@keyframes swap-pundi{0%{transform:translateY(0) rotate(0)}43%{transform:translateY(-13px) rotate(-8deg) scale(.97,1.02)}100%{transform:translateY(0) rotate(0)}}
+@keyframes swap-coin{0%,100%{transform:translateY(0) rotate(0)}45%{transform:translateY(-21px) rotate(24deg)}}
+@media(min-width:761px){.authV6 .wrapper:not(.swapping) .hero { will-change:auto }
+.authV6 .wrapper:not(.swapping) .auth { will-change:auto }
+.authV6 .form-area { margin:22px auto 30px }
+.authV6 .auth { padding-top:24px; padding-bottom:24px }
+.authV6 .hero-top { padding-inline:2px }
+.authV6 .hero .pitch { max-width:510px }
+.authV6 .pundi-stage { width:100%; margin:0 auto }
+.authV6 .wrapper[data-position=register] .hero::after { left:-40% }
+.authV6 .wrapper[data-position=register] .hero .pitch { padding-left:8px }
+.authV6 .wrapper[data-position=register] .hero-bottom { padding-left:10px }
+.authV6 .wrapper[data-position=register] .authhead { justify-content:flex-start }
+.authV6 .wrapper[data-position=register] .authfoot { flex-direction:row-reverse }
+}
+@media(min-width:761px) and (max-width:1000px){.authV6 .hero { padding-inline:30px }
+.authV6 .hero-tag { display:none }
+.authV6 .auth { padding-inline:26px }
+.authV6 .pitch h1 { font-size:clamp(34px,4.3vw,48px) }
+.authV6 .pundi-stage { min-height:320px }
+.authV6 .hero-bottom { font-size:11px }
+.authV6 .mascot-caption { max-width:85% }
+}
+@media(max-width:760px){.authV6 .hero { clip-path:none }
+.authV6 .wrapper[data-position]>.auth { transform:none; transition:none }
+.authV6 .wrapper.swapping .screen.animate { animation:mobile-swap-left .36s cubic-bezier(.2,.75,.2,1) both }
+.authV6 .wrapper.swapping[data-direction=right] .screen.animate { animation-name:mobile-swap-right }
+.authV6 .wrapper.swapping .mobile-pundi { animation:mobile-mascot-swap .36s cubic-bezier(.2,.75,.2,1) both }
+.authV6 .wrapper.swapping .pundi-body { animation:pundi-bounce .6s cubic-bezier(.2,.75,.2,1) 1 }
+.authV6 .wrapper.swapping .pundi-coin { animation:none }
+.authV6 .mobile-pundi { overflow:hidden; position:relative; isolation:isolate }
+.authV6 .mobile-pundi::after { position:absolute; content:""; z-index:-1; right:-5px; top:-24px; width:95px; height:130px; background:color-mix(in srgb,var(--accent) 9%,transparent); border-radius:52% 35% 34% 70%; transform:rotate(25deg); transition:transform .35s }
+.authV6 .wrapper[data-position=register] .mobile-pundi::after { transform:translateX(-140px) rotate(-28deg) }
+}
+@keyframes mobile-swap-left{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+@keyframes mobile-swap-right{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
+@keyframes mobile-mascot-swap{from{opacity:.75;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.authV6 .hero, .authV6 .auth { transition:none!important }
+.authV6 .wrapper.swapping .screen.animate, .authV6 .wrapper.swapping .mobile-pundi, .authV6 .wrapper.swapping .pundi-body, .authV6 .wrapper.swapping .pundi-coin { animation:none!important }
+}
+.authV6 .liquid-layer { position:absolute; inset:0; display:block; width:100%; height:100%; z-index:8; pointer-events:none; visibility:hidden; overflow:hidden }
+.authV6 .liquid-layer.active { visibility:visible }
+.authV6 .liquid-band { fill:var(--hero) }
+.authV6 .liquid-ribbon { fill:var(--orange) }
+.authV6 .wrapper.swapping .screen.animate { animation:form-reveal-v5 1.05s cubic-bezier(.2,.75,.2,1) both }
+
+@keyframes form-reveal-v5{0%,38%{opacity:0;transform:translateX(12px)}100%{opacity:1;transform:translateX(0)}}
+.authV6 .hero .auth-brand img, .authV6 .mobilebrand img { background:#f8f6f1; padding:6px; border:1px solid #e6e4db; filter:none!important; box-shadow:0 2px 7px #002b211c; object-fit:contain }
+.authV6 .hero .auth-brand img { width:47px; height:47px; padding:7px }
+.authV6 .hero .pitch h1 span { color:#efb69a }
+.authV6 .hero .hero-tag { padding:6px 10px; border:1px solid #d98e7766; color:#f2c6b3 }
+.authV6 .pundi-label { color:#f0b296 }
+.authV6 .mobile-pundi .pundi-label { color:var(--negative) }
+.authV6 .mascot-caption { border-color:#c86d5080 }
+.authV6 .hero-bottom i { background:var(--orange) }
+.authV6 .step { color:var(--negative) }
+.authV6 .password-checklist { border-left-color:var(--orange) }
+.authV6 .outline:hover{ border-color:var(--orange) }
+.authV6 .submit:hover:not(:disabled) { box-shadow:0 10px 24px #c86d5033 }
+
+@media(max-width:760px){.authV6 .mobilebrand img { width:42px; height:42px }
+.authV6 .wrapper.swapping .screen.animate { animation:mobile-reveal-v5 .52s ease-out both }
+.authV6 .wrapper.swapping[data-direction=right] .screen.animate { animation-name:mobile-reveal-v5-right }
+.authV6 .hero .hero-tag { display:none }
+}
+@keyframes mobile-reveal-v5{0%,30%{opacity:0;transform:translateX(16px)}100%{opacity:1;transform:translateX(0)}}
+@keyframes mobile-reveal-v5-right{0%,30%{opacity:0;transform:translateX(-16px)}100%{opacity:1;transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.authV6 .liquid-layer { display:none!important }
+.authV6 .wrapper.swapping .screen.animate { animation:none!important }
+}
+.authV6 .pundi-thumbs, .authV6 .success-rays { opacity:0; transform-origin:273px 170px; transform:translateY(8px) scale(.78); transition:opacity .24s,transform .28s }
+.authV6 .mascot-host[data-mode=success] .pundi-thumbs { opacity:1; transform:none; animation:thumbs-pop .75s cubic-bezier(.2,.8,.35,1) both }
+.authV6 .mascot-host[data-mode=success] .success-rays { opacity:1; transform:none; animation:ray-spark .7s .2s ease-out both }
+
+@keyframes thumbs-pop{0%{opacity:0;transform:translate(0,10px) scale(.75) rotate(10deg)}55%{opacity:1;transform:translate(0,-4px) scale(1.09) rotate(-6deg)}100%{opacity:1;transform:none}}
+@keyframes ray-spark{0%{opacity:0;transform:scale(.6)}45%{opacity:1;transform:scale(1.16)}100%{opacity:1;transform:scale(1)}}
+.authV6 .wrapper[data-flow=status] { display:block; background:var(--canvas); min-height:100svh }
+.authV6 .wrapper[data-flow=status]>.hero, .authV6 .wrapper[data-flow=status] .liquid-layer { display:none!important }
+.authV6 .wrapper[data-flow=status]>.auth { min-height:100svh; width:100%; max-width:1100px; margin:0 auto; transform:none!important; transition:none; display:grid; grid-template-rows:auto 1fr auto; align-items:center; padding:26px clamp(24px,5vw,56px) 24px }
+.authV6 .wrapper[data-flow=status] .authhead { justify-content:space-between; min-height:45px }
+.authV6 .wrapper[data-flow=status] .authhead .mobilebrand { display:flex }
+.authV6 .wrapper[data-flow=status] .authhead>span, .authV6 .wrapper[data-flow=status] #headbtn { display:none }
+.authV6 .wrapper[data-flow=status] .form-area { width:min(100%,500px); position:relative; text-align:center; margin:26px auto 35px; padding:22px 34px 30px; background:var(--surface); border:1px solid var(--rule); box-shadow:0 18px 48px #123c3109; align-self:center }
+.authV6 .wrapper[data-flow=status] .mobile-pundi { display:flex; flex-direction:column; justify-content:center; align-items:center; gap:0; width:100%; background:none; border:none; padding:0; margin:0 auto 18px; min-height:0 }
+.authV6 .wrapper[data-flow=status] .mobile-pundi .mascot-host { width:170px; flex:initial; display:grid }
+.authV6 .wrapper[data-flow=status] .mobile-pundi .mascot-button { width:170px; max-width:100% }
+.authV6 .wrapper[data-flow=status] .mobile-pundi .mascot-talk { font-weight:650; font-size:13px; color:var(--accent); margin:0 }
+.authV6 .wrapper[data-flow=status] .mobile-pundi .pundi-label { display:none }
+.authV6 .wrapper[data-flow=status] .screen h2 { font-size:clamp(31px,4vw,40px); text-align:center; letter-spacing:-.045em }
+.authV6 .wrapper[data-flow=status] .step { font-size:11px; letter-spacing:.11em }
+.authV6 .wrapper[data-flow=status] .desc { max-width:38ch; margin:0 auto 19px; text-align:center }
+.authV6 .wrapper[data-flow=status] .submit { margin-top:18px }
+.authV6 .wrapper[data-flow=status] .authfoot { justify-content:center; gap:14px; flex-direction:row; text-align:center }
+.authV6 .wrapper[data-flow=status] .screen.animate { animation:status-appear .4s cubic-bezier(.2,.7,.2,1) both }
+
+@keyframes status-appear{from{opacity:0;transform:translateY(9px) scale(.99)}to{opacity:1;transform:none}}
+@media(max-width:760px){.authV6 .wrapper, .authV6 .wrapper[data-flow=status] { min-height:100svh }
+.authV6 .wrapper:not([data-flow=status])>.auth { min-height:100svh; padding:18px 22px 20px; display:grid; grid-template-rows:auto 1fr auto; max-width:470px; margin-inline:auto }
+.authV6 .authhead { justify-content:space-between!important; min-height:41px }
+.authV6 .authhead .auth-brand { font-size:22px; gap:8px; letter-spacing:-1.5px }
+.authV6 .authhead .auth-brand img { width:36px; height:36px; padding:5px; box-shadow:none }
+.authV6 .authhead .outline { font-size:13px; padding:8px 12px; border-radius:6px }
+.authV6 .form-area { width:100%; margin:17px 0 25px; align-self:start }
+.authV6 .mobile-pundi { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; min-height:0; border:0; background:none; isolation:auto; padding:0 10px; margin:0 0 15px }
+.authV6 .mobile-pundi::after { display:none }
+.authV6 .mobile-pundi .mascot-host { width:112px; flex:initial }
+.authV6 .mobile-pundi .mascot-button { width:112px; filter:none }
+.authV6 .mobile-pundi .pundi-label { display:none }
+.authV6 .mobile-pundi>div:last-child { width:auto; max-width:100%; padding:6px 11px; border-radius:5px; background:var(--soft); border:1px solid var(--rule); margin-top:-2px }
+.authV6 .mobile-pundi p { font-size:12px; letter-spacing:-.1px; text-align:center; color:var(--ink); margin:0; font-weight:560; line-height:1.35 }
+.authV6 .wrapper[data-screen=register] .mobile-pundi .mascot-host, .authV6 .wrapper[data-screen=register] .mobile-pundi .mascot-button, .authV6 .wrapper[data-screen=reset] .mobile-pundi .mascot-host, .authV6 .wrapper[data-screen=reset] .mobile-pundi .mascot-button { width:88px }
+.authV6 .wrapper:not([data-flow=status]) .screen h2 { font-size:clamp(29px,7.9vw,35px); line-height:1.1; letter-spacing:-.043em; margin-bottom:8px }
+.authV6 .screen .step { font-size:10px; letter-spacing:.12em; margin-bottom:7px }
+.authV6 .screen .desc { font-size:15px; margin-bottom:22px; line-height:1.55 }
+.authV6 .fields { gap:15px }
+.authV6 .field input { min-height:51px; border-radius:7px }
+.authV6 .field label { font-size:13px }
+.authV6 .field .show { font-size:12px }
+.authV6 .submit{ min-height:51px; border-radius:7px }
+.authV6 .submit { margin-top:20px }
+.authV6 .error { border-radius:0 5px 5px 0 }
+.authV6 .password-checklist { margin-top:-7px; padding:9px 9px 9px 12px; background:var(--surface); border:1px solid var(--rule); border-left:2px solid var(--orange); border-radius:0 5px 5px 0 }
+.authV6 .password-checklist li { font-size:12px }
+.authV6 .switchline { font-size:13px; margin-top:16px }
+.authV6 .authfoot { font-size:10px; gap:6px; justify-content:space-between!important }
+.authV6 .wrapper.swapping .screen.animate { animation:mobile-reveal-v6 .3s cubic-bezier(.2,.75,.2,1) both }
+.authV6 .wrapper.swapping[data-direction=right] .screen.animate { animation-name:mobile-reveal-v6-right }
+.authV6 .wrapper.swapping .mobile-pundi { animation:mobile-pundi-v6 .3s ease-out both }
+.authV6 .liquid-layer { display:none!important }
+.authV6 .wrapper[data-flow=status]>.auth { min-height:100svh; padding:17px 22px 19px; max-width:470px }
+.authV6 .wrapper[data-flow=status] .authhead { justify-content:center!important }
+.authV6 .wrapper[data-flow=status] .form-area { margin:12px auto 20px; border:0; background:none; box-shadow:none; padding:0; align-self:center }
+.authV6 .wrapper[data-flow=status] .mobile-pundi { margin:0 auto 18px }
+.authV6 .wrapper[data-flow=status] .mobile-pundi .mascot-host, .authV6 .wrapper[data-flow=status] .mobile-pundi .mascot-button { width:153px }
+.authV6 .wrapper[data-flow=status] .mobile-pundi>div:last-child { background:none; border:0; padding:0; max-width:100% }
+.authV6 .wrapper[data-flow=status] .screen h2 { font-size:33px }
+.authV6 .wrapper[data-flow=status] .desc { font-size:15px; margin-bottom:19px }
+.authV6 .wrapper[data-flow=status] .authfoot { justify-content:center!important; text-align:center; flex-wrap:wrap; padding:0 5px }
+
+}
+@media(max-width:370px){.authV6 .wrapper:not([data-flow=status])>.auth, .authV6 .wrapper[data-flow=status]>.auth { padding-inline:16px }
+.authV6 .mobile-pundi .mascot-host, .authV6 .mobile-pundi .mascot-button { width:99px }
+.authV6 .wrapper[data-flow=status] .mobile-pundi .mascot-host, .authV6 .wrapper[data-flow=status] .mobile-pundi .mascot-button { width:135px }
+}
+@keyframes mobile-reveal-v6{from{opacity:0;transform:translateX(9px)}to{opacity:1;transform:none}}
+@keyframes mobile-reveal-v6-right{from{opacity:0;transform:translateX(-9px)}to{opacity:1;transform:none}}
+@keyframes mobile-pundi-v6{from{opacity:.7;transform:translateY(-2px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.authV6 .mascot-host[data-mode=success] .pundi-thumbs, .authV6 .mascot-host[data-mode=success] .success-rays, .authV6 .wrapper[data-flow=status] .screen.animate, .authV6 .wrapper.swapping .screen.animate, .authV6 .wrapper.swapping .mobile-pundi { animation:none!important; transition:none!important }
+}
+.authV6 .pitch h1 { font-weight: 700 }
+.authV6 .passwordwrap input { padding-right: 86px }
+.authV6 .authhead .mobilebrand { margin-right:auto }
