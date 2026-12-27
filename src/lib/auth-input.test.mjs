@@ -6,6 +6,7 @@ import { parseCredentials, parseEmail, safeInternalPath } from "./supabase/auth-
 import { forwardSupabaseHeaders } from "./supabase/proxy-headers.ts";
 import { createServerCookieAdapter } from "./supabase/cookie-adapter.ts";
 import { completeRecoveryWithMarker, createRecoveryMarker, getVerifiedRecoveryContext, verifyRecoveryMarker } from "./supabase/recovery-marker.ts";
+import { createAuthQaChildEnv, isAuthQaChildEnvValid } from "./supabase/qa-child-env.ts";
 
 test("Supabase config fails closed and accepts a valid project URL/key pair", () => {
   assert.equal(getSupabasePublicConfig({}), null);
@@ -209,6 +210,55 @@ test("staging callback initializes SSR and verifies identity before recovery mar
   assert.ok(claimsCheck < userCheck);
   assert.ok(userCheck < identityValidation);
   assert.ok(identityValidation < recoveryMarkerValidation);
+});
+
+test("staging Next child receives validated explicit config without admin keys or test tokens", () => {
+  const config = {
+    supabaseUrl: "https://staging-project.supabase.co",
+    publishableKey: "sb_publishable_staging-test-key",
+    siteUrl: "http://localhost:3000",
+    recoveryMarkerSecret: "unit-test-only-recovery-marker-secret-32-bytes-minimum",
+  };
+  const childEnv = createAuthQaChildEnv({
+    NEXT_PUBLIC_SUPABASE_URL: "https://wrong.supabase.co",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "wrong-key",
+    PUNDIRA_SITE_URL: "http://127.0.0.1:3000",
+    PUNDIRA_RECOVERY_MARKER_SECRET: "wrong-secret",
+    PUNDIRA_DEMO_ONLY: "true",
+    SUPABASE_TEST_ADMIN_KEY: "test-admin-secret",
+    NEXT_PUBLIC_SUPABASE_TEST_ADMIN_KEY: "public-admin-secret",
+    SUPABASE_RLS_TEST_USER_A_TOKEN: "token-a",
+    SUPABASE_RLS_TEST_USER_B_TOKEN: "token-b",
+    SUPABASE_RLS_TEST_USER_A_REFRESH_TOKEN: "refresh-a",
+    KEEP_OTHER_SETTING: "yes",
+  }, config);
+  assert.equal(isAuthQaChildEnvValid(childEnv, config), true);
+  assert.equal(childEnv.NEXT_PUBLIC_SUPABASE_URL, config.supabaseUrl);
+  assert.equal(childEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, config.publishableKey);
+  assert.equal(childEnv.PUNDIRA_SITE_URL, config.siteUrl);
+  assert.equal(childEnv.PUNDIRA_RECOVERY_MARKER_SECRET, config.recoveryMarkerSecret);
+  assert.equal(childEnv.PUNDIRA_DEMO_ONLY, "false");
+  assert.equal(childEnv.SUPABASE_TEST_ADMIN_KEY, undefined);
+  assert.equal(childEnv.NEXT_PUBLIC_SUPABASE_TEST_ADMIN_KEY, undefined);
+  assert.equal(childEnv.SUPABASE_RLS_TEST_USER_A_TOKEN, undefined);
+  assert.equal(childEnv.SUPABASE_RLS_TEST_USER_B_TOKEN, undefined);
+  assert.equal(childEnv.SUPABASE_RLS_TEST_USER_A_REFRESH_TOKEN, undefined);
+  assert.equal(childEnv.KEEP_OTHER_SETTING, "yes");
+});
+
+test("staging QA probes the Node child config before creating dummy accounts", () => {
+  const source = readFileSync(new URL("../../scripts/qa-auth-staging.mjs", import.meta.url), "utf8");
+  const routeSource = readFileSync(new URL("../../src/app/auth/confirm/route.ts", import.meta.url), "utf8");
+  const configSource = readFileSync(new URL("../../next.config.ts", import.meta.url), "utf8");
+  const startFunction = source.slice(source.indexOf("async function startLocalNext("), source.indexOf("function cookieJarFromResponse("));
+  const probe = startFunction.indexOf("const childProbe = spawnSync(process.execPath");
+  const nextSpawn = startFunction.indexOf("nextProcess = spawn(process.execPath");
+  assert.ok(probe >= 0 && nextSpawn > probe);
+  assert.ok(startFunction.includes("Boolean(process.versions.node)"));
+  assert.match(configSource, /cacheComponents:\s*true/);
+  assert.doesNotMatch(routeSource, /export\s+const\s+runtime\s*=/);
+  const main = source.slice(source.indexOf("async function main("));
+  assert.ok(main.indexOf("await startLocalNext(baseUrl, nextChildEnv, childConfig)") < main.indexOf("await makeLink(\"signup\""));
 });
 
 test("Supabase cache headers are forwarded to the final proxy response", () => {

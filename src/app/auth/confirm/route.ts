@@ -1,10 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthPoCUnavailableReason, getAuthSiteUrl } from "@/lib/supabase/config";
 import { safeInternalPath } from "@/lib/supabase/auth-input";
-import { createRecoveryMarker, RECOVERY_MARKER_COOKIE, RECOVERY_MARKER_TTL_SECONDS, getVerifiedRecoveryContext } from "@/lib/supabase/recovery-marker";
+import { createRecoveryMarker, isValidRecoveryMarkerSecret, RECOVERY_MARKER_COOKIE, RECOVERY_MARKER_SECRET_ENV, RECOVERY_MARKER_TTL_SECONDS, getVerifiedRecoveryContext } from "@/lib/supabase/recovery-marker";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const noStoreHeaders = { "Cache-Control": "private, no-store, no-cache, max-age=0", Expires: "0", Pragma: "no-cache" };
+
+function recoveryMarkerUnavailable(code: string) {
+  console.warn("[auth-confirm] recovery marker failure", {
+    code,
+    secretPresent: Boolean(process.env[RECOVERY_MARKER_SECRET_ENV]),
+    secretValid: isValidRecoveryMarkerSecret(process.env[RECOVERY_MARKER_SECRET_ENV]),
+  });
+  return NextResponse.json(
+    { error: { code: "recovery_marker_unavailable", message: "Sesi pemulihan belum dapat disiapkan. Silakan minta tautan baru." } },
+    { status: 503, headers: noStoreHeaders },
+  );
+}
 
 export async function GET(request: NextRequest) {
   const unavailable = getAuthPoCUnavailableReason();
@@ -31,6 +43,9 @@ export async function GET(request: NextRequest) {
   let redirectPath = next;
   let recoveryMarker: string | null = null;
   if (type === "recovery") {
+    const recoverySecret = process.env[RECOVERY_MARKER_SECRET_ENV] ?? "";
+    const secretPresent = Boolean(recoverySecret);
+    const secretValid = isValidRecoveryMarkerSecret(recoverySecret);
     const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
     const { data: userData, error: userError } = await supabase.auth.getUser();
     const context = !claimsError && !userError
@@ -38,14 +53,26 @@ export async function GET(request: NextRequest) {
       : null;
     if (!context) {
       await supabase.auth.signOut({ scope: "local" });
-      return NextResponse.json({ error: "Tautan pemulihan tidak valid atau kedaluwarsa." }, { status: 400, headers: noStoreHeaders });
+      console.warn("[auth-confirm] recovery marker failure", {
+        code: "recovery_session_unverified",
+        secretPresent,
+        secretValid,
+      });
+      return NextResponse.json(
+        { error: { code: "recovery_session_unverified", message: "Tautan pemulihan tidak valid atau kedaluwarsa." } },
+        { status: 400, headers: noStoreHeaders },
+      );
+    }
+    if (!secretValid) {
+      await supabase.auth.signOut({ scope: "local" });
+      return recoveryMarkerUnavailable(secretPresent ? "recovery_secret_invalid" : "recovery_secret_missing");
     }
 
     try {
-      recoveryMarker = createRecoveryMarker(context, process.env.PUNDIRA_RECOVERY_MARKER_SECRET ?? "");
+      recoveryMarker = createRecoveryMarker(context, recoverySecret);
     } catch {
       await supabase.auth.signOut({ scope: "local" });
-      return NextResponse.json({ error: "Sesi pemulihan belum dapat disiapkan. Silakan minta tautan baru." }, { status: 503, headers: noStoreHeaders });
+      return recoveryMarkerUnavailable("recovery_marker_signing_failed");
     }
     redirectPath = "/reset-password";
   }

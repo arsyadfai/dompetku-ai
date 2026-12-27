@@ -1,9 +1,11 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createServer } from "node:net";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
+import { getSupabasePublicConfig } from "../src/lib/supabase/config.ts";
+import { createAuthQaChildEnv, isAuthQaChildEnvValid } from "../src/lib/supabase/qa-child-env.ts";
 import {
   createRecoveryMarker,
   getVerifiedRecoveryContext,
@@ -111,20 +113,25 @@ async function waitForConfirmRoute(baseUrl) {
   throw new Error("Local Next auth callback did not become ready.");
 }
 
-async function startLocalNext(baseUrl) {
+async function startLocalNext(baseUrl, childEnv, childConfig) {
   const url = new URL(baseUrl);
   ensure(url.protocol === "http:", "Local SSR QA requires an HTTP loopback origin.");
   ensure(url.hostname === "localhost", "PUNDIRA_SITE_URL must use localhost for this isolated QA run.");
   ensure(url.pathname === "/" && !url.search && !url.hash, "PUNDIRA_SITE_URL must be an origin without a path.");
+  ensure(Boolean(process.versions.node), "Local callback QA must run under Node.js.");
+  ensure(isAuthQaChildEnvValid(childEnv, childConfig), "Validated Supabase child environment was not forwarded correctly.");
+  const childProbe = spawnSync(process.execPath, ["-e", [
+    "const e = process.env;",
+    "const hasRequired = Boolean(e.NEXT_PUBLIC_SUPABASE_URL && e.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY && e.PUNDIRA_SITE_URL && e.PUNDIRA_RECOVERY_MARKER_SECRET);",
+    "const hasNoAdmin = !e.SUPABASE_TEST_ADMIN_KEY && !e.NEXT_PUBLIC_SUPABASE_TEST_ADMIN_KEY;",
+    "const hasNoTokens = !e.SUPABASE_RLS_TEST_USER_A_TOKEN && !e.SUPABASE_RLS_TEST_USER_B_TOKEN && !e.SUPABASE_RLS_TEST_USER_A_REFRESH_TOKEN;",
+    "process.exit(process.versions.node && hasRequired && hasNoAdmin && hasNoTokens && e.PUNDIRA_DEMO_ONLY === 'false' ? 0 : 1);",
+  ].join(" ")], { cwd: repoRoot, env: childEnv, stdio: "ignore", windowsHide: true });
+  ensure(childProbe.status === 0, "Node child environment probe failed; no dummy accounts were created.");
+  console.log("PASS local callback child config: Node runtime, required config present, admin key and user tokens excluded.");
   const port = Number(url.port || 80);
   await reserveLoopbackPort(url.hostname, port);
 
-  const childEnv = { ...process.env };
-  delete childEnv[authKeyName];
-  for (const key of tokenKeys) delete childEnv[key];
-  // Only the short-lived localhost callback process runs outside demo mode.
-  // This does not edit local env files or affect the hosting/Vercel guard.
-  childEnv.PUNDIRA_DEMO_ONLY = "false";
   nextProcess = spawn(process.execPath, [
     "--experimental-sqlite",
     resolve(repoRoot, "node_modules/next/dist/bin/next"),
@@ -337,7 +344,11 @@ async function main() {
   const siteUrl = getValue("PUNDIRA_SITE_URL", entries);
   const adminKey = process.env[authKeyName] ?? entries.get(authKeyName) ?? "";
   const recoverySecret = getValue(RECOVERY_MARKER_SECRET_ENV, entries);
-  ensure(url && publishableKey?.startsWith("sb_publishable_") && siteUrl, "Supabase project URL, sb_publishable_ key, and local site URL are required.");
+  const supabaseConfig = getSupabasePublicConfig({
+    NEXT_PUBLIC_SUPABASE_URL: url,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publishableKey,
+  });
+  ensure(supabaseConfig && siteUrl, "Supabase project URL, sb_publishable_ key, and local site URL are required.");
   ensure(adminKey && isServiceRoleKey(adminKey), "SUPABASE_TEST_ADMIN_KEY must be a Supabase secret/service-role key available only to this script.");
   ensure(adminKey !== publishableKey, "The admin key must not be the public key.");
   ensure(isValidRecoveryMarkerSecret(recoverySecret) && recoverySecret !== adminKey, "A dedicated PUNDIRA_RECOVERY_MARKER_SECRET of at least 32 random bytes is required; it must not be a Supabase key.");
@@ -346,6 +357,14 @@ async function main() {
   const site = new URL(siteUrl);
   ensure(site.hostname === "localhost" && site.protocol === "http:", "PUNDIRA_SITE_URL must point to local HTTP localhost for callback QA.");
   const baseUrl = site.origin;
+  const childConfig = {
+    supabaseUrl: supabaseConfig.url,
+    publishableKey: supabaseConfig.publishableKey,
+    siteUrl: baseUrl,
+    recoveryMarkerSecret: recoverySecret,
+  };
+  const nextChildEnv = createAuthQaChildEnv(process.env, childConfig);
+  ensure(isAuthQaChildEnvValid(nextChildEnv, childConfig), "Validated local callback child configuration is inconsistent.");
   await reserveLoopbackPort(site.hostname, Number(site.port || 80));
 
   const originalAdminLine = source.split(/\r?\n/).find((line) => /^\s*(?:export\s+)?SUPABASE_TEST_ADMIN_KEY\s*=/.test(line));
@@ -369,7 +388,7 @@ async function main() {
   const recoveredPasswordA = `Qa-${crypto.randomUUID()}-R2!`;
 
   try {
-    const origin = await startLocalNext(baseUrl);
+    const origin = await startLocalNext(baseUrl, nextChildEnv, childConfig);
     ensure(origin === baseUrl, "Local callback origin changed unexpectedly.");
 
     const signupA = await makeLink("signup", emailA, initialPasswordA, `${baseUrl}/auth/confirm?next=%2F`);
