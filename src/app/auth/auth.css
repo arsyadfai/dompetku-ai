@@ -1,5 +1,5 @@
-.authV6 { color-scheme:light; --canvas:#f8f6f1; --surface:#fffefa; --ink:#123c31; --muted:#59665e; --rule:#dfe4db; --accent:#104f3f; --on-accent:#fff; --soft:#e6f1eb; --orange:#c86d50; --negative:#b94b29; --hero:#0d493b; --hero-text:#f5fbf5; --hero-muted:#c3d9cf; --field:#fffefa; --shadow:0 26px 75px #092e2426 }
-@media (prefers-color-scheme: dark) { .authV6 { color-scheme:dark; --canvas:#171c19; --surface:#202621; --ink:#c9eee1; --muted:#a9bcb0; --rule:#3d4a41; --accent:#91dbc0; --on-accent:#133e2d; --soft:#263d32; --orange:#de8d72; --negative:#ff9677; --field:#232d26; --hero:#102d26; --hero-text:#f0faf5; --hero-muted:#b3d5c6; --shadow:0 26px 75px #0005 } }
+.authV6 { color-scheme:light; --canvas:#f8f6f1; --surface:#fffefa; --ink:#123c31; --muted:#59665e; --rule:#dfe4db; --accent:#104f3f; --on-accent:#fff; --soft:#e6f1eb; --negative:#b94b29; --hero:#0A3B30; --hero-text:#f5fbf5; --hero-muted:#c3d9cf; --field:#fffefa; --shadow:0 26px 75px #092e2426 }
+@media (prefers-color-scheme: dark) { .authV6 { color-scheme:dark; --canvas:#171c19; --surface:#202621; --ink:#c9eee1; --muted:#a9bcb0; --rule:#3d4a41; --accent:#91dbc0; --on-accent:#133e2d; --soft:#263d32; --negative:#ff9677; --field:#232d26; --hero-text:#f0faf5; --hero-muted:#b3d5c6; --shadow:0 26px 75px #0005 } }
 .authV6 * { box-sizing:border-box }
 .authV6 { min-width:0 }
 .authV6 { margin:0; background:var(--canvas); color:var(--ink); font-family:Inter,Geist,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif; font-size:16px; line-height:1.5 }
@@ -22,7 +22,7 @@
 .authV6 .hero-tag { font-size:11px; letter-spacing:.13em; color:var(--hero-muted); text-transform:uppercase }
 .authV6 .pitch { margin-top:clamp(45px,7vh,94px); position:relative; z-index:2 }
 .authV6 .pitch h1 { font-size:clamp(38px,4.3vw,68px); line-height:1.03; letter-spacing:-.065em; font-weight:650; margin:0; max-width:620px }
-.authV6 .pitch h1 span { color:#a5ddc5 }
+
 .authV6 .pitch p { max-width:410px; color:var(--hero-muted); margin:18px 0 0; font-size:16px; line-height:1.65 }
 .authV6 .stage { position:relative; min-height:335px; flex:1; display:grid; place-items:center; perspective:1100px; isolation:isolate; padding:32px 0 0; transform-style:preserve-3d }
 .authV6 .hero-bottom { display:flex; align-items:center; justify-content:space-between; gap:16px; color:var(--hero-muted); font-size:12px; margin-top:38px }
@@ -234,22 +234,22 @@
 .authV6 .liquid-layer { position:absolute; inset:0; display:block; width:100%; height:100%; z-index:8; pointer-events:none; visibility:hidden; overflow:hidden }
 .authV6 .liquid-layer.active { visibility:visible }
 .authV6 .liquid-band { fill:var(--hero) }
-.authV6 .liquid-ribbon { fill:var(--orange) }
+.authV6 .liquid-ribbon { fill:var(--brand-orange) }
 .authV6 .wrapper.swapping .screen.animate { animation:form-reveal-v5 1.05s cubic-bezier(.2,.75,.2,1) both }
 
 @keyframes form-reveal-v5{0%,38%{opacity:0;transform:translateX(12px)}100%{opacity:1;transform:translateX(0)}}
 .authV6 .hero .auth-brand img, .authV6 .mobilebrand img { background:#f8f6f1; padding:6px; border:1px solid #e6e4db; filter:none!important; box-shadow:0 2px 7px #002b211c; object-fit:contain }
 .authV6 .hero .auth-brand img { width:47px; height:47px; padding:7px }
-.authV6 .hero .pitch h1 span { color:#efb69a }
-.authV6 .hero .hero-tag { padding:6px 10px; border:1px solid #d98e7766; color:#f2c6b3 }
-.authV6 .pundi-label { color:#f0b296 }
+.authV6 .hero .pitch h1 span { color:var(--brand-orange) }
+.authV6 .hero .hero-tag { padding:6px 10px; border:1px solid color-mix(in srgb,var(--brand-orange) 55%,transparent); color:color-mix(in srgb,var(--brand-orange) 45%,var(--hero-text)) }
+.authV6 .pundi-label { color:color-mix(in srgb,var(--brand-orange) 65%,var(--hero-text)) }
 .authV6 .mobile-pundi .pundi-label { color:var(--negative) }
-.authV6 .mascot-caption { border-color:#c86d5080 }
-.authV6 .hero-bottom i { background:var(--orange) }
+.authV6 .mascot-caption { border-color:color-mix(in srgb,var(--brand-orange) 50%,transparent) }
+.authV6 .hero-bottom i { background:var(--brand-orange) }
 .authV6 .step { color:var(--negative) }
-.authV6 .password-checklist { border-left-color:var(--orange) }
-.authV6 .outline:hover{ border-color:var(--orange) }
-.authV6 .submit:hover:not(:disabled) { box-shadow:0 10px 24px #c86d5033 }
+.authV6 .password-checklist { border-left-color:var(--brand-orange) }
+.authV6 .outline:hover{ border-color:var(--brand-orange) }
+.authV6 .submit:hover:not(:disabled) { box-shadow:0 10px 24px color-mix(in srgb,var(--brand-orange) 20%,transparent) }
 
 @media(max-width:760px){.authV6 .mobilebrand img { width:42px; height:42px }
 .authV6 .wrapper.swapping .screen.animate { animation:mobile-reveal-v5 .52s ease-out both }
@@ -312,7 +312,7 @@
 .authV6 .submit{ min-height:51px; border-radius:7px }
 .authV6 .submit { margin-top:20px }
 .authV6 .error { border-radius:0 5px 5px 0 }
-.authV6 .password-checklist { margin-top:-7px; padding:9px 9px 9px 12px; background:var(--surface); border:1px solid var(--rule); border-left:2px solid var(--orange); border-radius:0 5px 5px 0 }
+.authV6 .password-checklist { margin-top:-7px; padding:9px 9px 9px 12px; background:var(--surface); border:1px solid var(--rule); border-left:2px solid var(--brand-orange); border-radius:0 5px 5px 0 }
 .authV6 .password-checklist li { font-size:12px }
 .authV6 .switchline { font-size:13px; margin-top:16px }
 .authV6 .authfoot { font-size:10px; gap:6px; justify-content:space-between!important }
@@ -340,6 +340,31 @@
 @keyframes mobile-pundi-v6{from{opacity:.7;transform:translateY(-2px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.authV6 .mascot-host[data-mode=success] .pundi-thumbs, .authV6 .mascot-host[data-mode=success] .success-rays, .authV6 .wrapper[data-flow=status] .screen.animate, .authV6 .wrapper.swapping .screen.animate, .authV6 .wrapper.swapping .mobile-pundi { animation:none!important; transition:none!important }
 }
-.authV6 .pitch h1 { font-weight: 700 }
+.authV6 .hero .pitch h1 { color:var(--hero-text); font-weight:700 }
 .authV6 .passwordwrap input { padding-right: 86px }
 .authV6 .authhead .mobilebrand { margin-right:auto }
+
+.authV6 .back-button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  width:100%;
+  min-height:55px;
+  margin-top:14px;
+  padding:12px;
+  border:1px solid var(--accent);
+  background:transparent;
+  color:var(--accent);
+  font-size:15px;
+  font-weight:650;
+  line-height:1.4;
+}
+.authV6 .back-button svg { flex:none; color:var(--brand-orange) }
+.authV6 .back-button:hover:not(:disabled),
+.authV6 .back-button:focus-visible { background:var(--soft); border-color:var(--brand-orange) }
+.authV6 .back-button:focus-visible { outline:3px solid var(--accent); outline-offset:3px }
+.authV6 .wrapper[data-flow=status] .back-button { margin-top:24px }
+@media(max-width:760px) {
+  .authV6 .back-button { min-height:51px; border-radius:7px; font-size:14px; gap:8px }
+}

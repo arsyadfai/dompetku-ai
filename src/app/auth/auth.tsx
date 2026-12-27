@@ -62,8 +62,15 @@ function Liquid({ register }: { register: boolean }) {
 function Brand({ mobile = false }) {
   return <div className={mobile ? "auth-brand mobilebrand" : "auth-brand"}>
     <Image src="/brand/pundira-symbol.png?v=3" width={43} height={43} alt=""/>
-    <span>pundira<span style={{ color: "#e59274" }}>.</span></span>
+    <span>pundira<span style={{ color: "var(--brand-orange)" }}>.</span></span>
   </div>;
+}
+
+function BackArrow() {
+  return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M20 12H4m7-7-7 7 7 7"/>
+  </svg>;
 }
 
 const talk = {
@@ -166,6 +173,7 @@ export default function Auth({ initial, error = "", loggedOut, next = "/" }: {
     </div>;
   }
 
+  const emailStatus = screen === "signupEmail" || screen === "recoveryEmail";
   const switchTo = screen === "login" ? "register" : "login";
   return <div className="authV6">
     <main className={swap ? "wrapper swapping" : "wrapper"} onAnimationEnd={event => { if (event.target === heading.current?.parentElement) setSwap(false); }} data-position={register ? "register" : "login"}
@@ -192,7 +200,7 @@ export default function Auth({ initial, error = "", loggedOut, next = "/" }: {
           <div className="screen animate" key={screen}>
             <div className="step">{step}</div><h2 tabIndex={-1} ref={heading}>{title}</h2>
             <p className="desc">{desc}</p>
-            {status ? <button className="submit" onClick={() => window.location.replace(screen === "verified" ? next : "/login")}>{label}</button>
+            {status ? <button className={emailStatus ? "back-button" : "submit"} onClick={() => window.location.replace(screen === "verified" ? next : "/login")}>{emailStatus && <BackArrow/>}{label}</button>
               : <form onSubmit={submit} onInput={() => setMessage("")} aria-busy={pending}>
                 {loggedOut && screen === "login" && !message && <p role="status">Kamu sudah keluar.</p>}
                 <fieldset disabled={pending} className="fields">
@@ -219,10 +227,14 @@ export default function Auth({ initial, error = "", loggedOut, next = "/" }: {
                 </fieldset>
                 <p className="error" role="alert" ref={alert} tabIndex={-1}>{message}</p>
                 <button className="submit" type="submit" disabled={pending || (creating && !valid)}>{pending ? "Memproses…" : label}</button>
-                <p className="switchline">{screen === "login" ? "Belum punya akun? " : ""}
+                {screen === "forgot" || screen === "reset"
+                  ? <button type="button" className="back-button" disabled={pending} onClick={() => go(switchTo)}>
+                      <BackArrow/>Kembali ke halaman masuk
+                    </button>
+                  : <p className="switchline">{screen === "login" ? "Belum punya akun? " : ""}
                   <button type="button" className="linkbtn" disabled={pending} onClick={() => go(switchTo)}>
                     {screen === "login" ? "Daftar sekarang" : "Kembali ke halaman masuk"}
-                  </button></p>
+                  </button></p>}
               </form>}
           </div>
         </div>
