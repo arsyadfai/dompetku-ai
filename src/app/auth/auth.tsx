@@ -227,14 +227,15 @@ export default function Auth({ initial, error = "", loggedOut, next = "/" }: {
                 </fieldset>
                 <p className="error" role="alert" ref={alert} tabIndex={-1}>{message}</p>
                 <button className="submit" type="submit" disabled={pending || (creating && !valid)}>{pending ? "Memproses…" : label}</button>
-                {screen === "forgot" || screen === "reset"
+                {screen !== "login"
                   ? <button type="button" className="back-button" disabled={pending} onClick={() => go(switchTo)}>
                       <BackArrow/>Kembali ke halaman masuk
                     </button>
-                  : <p className="switchline">{screen === "login" ? "Belum punya akun? " : ""}
-                  <button type="button" className="linkbtn" disabled={pending} onClick={() => go(switchTo)}>
-                    {screen === "login" ? "Daftar sekarang" : "Kembali ke halaman masuk"}
-                  </button></p>}
+                  : <p className="switchline">Belum punya akun?{" "}
+                      <button type="button" className="linkbtn" disabled={pending} onClick={() => go(switchTo)}>
+                        Daftar sekarang
+                      </button>
+                    </p>}
               </form>}
           </div>
         </div>
