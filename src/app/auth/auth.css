@@ -369,10 +369,43 @@
   line-height:1.4;
 }
 .authV6 .back-button svg { flex:none; color:var(--brand-orange) }
+.authV6 .google-button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  width:100%;
+  min-height:52px;
+  padding:12px;
+  background:var(--surface);
+  border:1px solid var(--muted);
+  color:var(--ink);
+  font-size:15px;
+  font-weight:600;
+}
+.authV6 .google-button svg { flex:none }
+.authV6 .google-button:hover:not(:disabled),
+.authV6 .google-button:focus-visible { background:var(--soft); border-color:var(--accent) }
+.authV6 .email-divider {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin:18px 0;
+  font-size:13px;
+  color:var(--muted);
+}
+.authV6 .email-divider::before, .authV6 .email-divider::after {
+  content:"";
+  flex:1;
+  height:1px;
+  background:var(--rule);
+}
 .authV6 .back-button:hover:not(:disabled),
 .authV6 .back-button:focus-visible { background:var(--soft); border-color:var(--brand-orange) }
 .authV6 .back-button:focus-visible { outline:3px solid var(--accent); outline-offset:3px }
 .authV6 .wrapper[data-flow=status] .back-button { margin-top:24px }
 @media(max-width:760px) {
+  .authV6 .google-button { border-radius:7px; gap:10px; font-size:14px }
+  .authV6 .email-divider { margin:14px 0 }
   .authV6 .back-button { min-height:51px; border-radius:7px; font-size:14px; gap:8px }
 }

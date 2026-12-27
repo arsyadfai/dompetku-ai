@@ -20,7 +20,8 @@ export default async function Login({ searchParams }: {
     }
     redirect("/");
   }
-  const error = query.invalid ? "Tautan tidak valid atau sudah kedaluwarsa. Minta tautan baru."
+  const error = query.oauth === "error" ? "Login Google belum berhasil. Coba lagi atau gunakan email."
+    : query.invalid ? "Tautan tidak valid atau sudah kedaluwarsa. Minta tautan baru."
     : backend.kind === "unavailable" && backend.response.status >= 500 ? "Layanan belum tersedia. Coba lagi nanti." : "";
   return <Auth initial="login" error={error} loggedOut={query.logout === "1"} />;
 }
