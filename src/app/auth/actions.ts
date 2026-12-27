@@ -1,8 +1,10 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuthPoCUnavailableReason, getAuthSiteUrl } from "@/lib/supabase/config";
-import { hasRecoveryAuthenticationMethod, parseCredentials, parseEmail } from "@/lib/supabase/auth-input";
+import { parseCredentials, parseEmail } from "@/lib/supabase/auth-input";
+import { completeRecoveryWithMarker, getVerifiedRecoveryContext, RECOVERY_MARKER_COOKIE } from "@/lib/supabase/recovery-marker";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export type AuthActionResult = { ok: boolean; message: string };
@@ -65,19 +67,59 @@ export async function completePasswordRecovery(formData: FormData): Promise<Auth
     return { ok: false, message: "Kata sandi baru harus berisi 8–128 karakter." };
   }
 
+  const cookieStore = await cookies();
+  const marker = cookieStore.get(RECOVERY_MARKER_COOKIE)?.value ?? null;
   const supabase = await createServerSupabaseClient();
-  const { data, error: claimsError } = await supabase.auth.getClaims();
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
   const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (
-    claimsError ||
-    userError ||
-    !userData.user ||
-    !data?.claims?.sub ||
-    !hasRecoveryAuthenticationMethod(data.claims as Record<string, unknown>)
-  ) return { ok: false, message: "Sesi pemulihan tidak valid atau sudah berakhir." };
-  const { error } = await supabase.auth.updateUser({ password: passwordValue });
-  if (error) return { ok: false, message: "Kata sandi belum dapat diperbarui." };
-  return { ok: true, message: "Kata sandi berhasil diperbarui." };
+  const claims = !claimsError ? claimsData?.claims as Record<string, unknown> | undefined : undefined;
+  const recoveryContext = !userError
+    ? getVerifiedRecoveryContext(claims, userData.user?.id)
+    : null;
+
+  let result: Awaited<ReturnType<typeof completeRecoveryWithMarker>> = "invalid";
+  try {
+    result = await completeRecoveryWithMarker({
+      claims,
+      verifiedUserId: !userError ? userData.user?.id : null,
+      marker,
+      consumeMarker: async (markerHash, context) => {
+        if (!recoveryContext || recoveryContext.userId !== context.userId || recoveryContext.sessionId !== context.sessionId) return false;
+        const { data, error } = await supabase.rpc("consume_password_recovery_marker", { p_marker_hash: markerHash });
+        return !error && data === true;
+      },
+      updatePassword: async () => {
+        const { error } = await supabase.auth.updateUser({ password: passwordValue });
+        return !error;
+      },
+      revokeSession: async () => {
+        const { error } = await supabase.auth.signOut({ scope: "local" });
+        return !error;
+      },
+    });
+  } catch {
+    result = "invalid";
+  } finally {
+    cookieStore.set(RECOVERY_MARKER_COOKIE, "", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/reset-password",
+      maxAge: 0,
+    });
+  }
+
+  if (result === "success") return { ok: true, message: "Kata sandi berhasil diperbarui. Silakan masuk kembali." };
+  if (result === "password-update-failed" && recoveryContext) {
+    await supabase.auth.signOut({ scope: "local" });
+    return { ok: false, message: "Kata sandi belum dapat diperbarui. Sesi pemulihan sudah ditutup; minta tautan baru." };
+  }
+  if (result === "session-revoke-failed") {
+    await supabase.auth.signOut({ scope: "local" });
+    return { ok: false, message: "Kata sandi diperbarui, tetapi pencabutan sesi belum dapat dipastikan. Silakan masuk kembali." };
+  }
+  if (result === "invalid" && recoveryContext) await supabase.auth.signOut({ scope: "local" });
+  return { ok: false, message: "Sesi pemulihan tidak valid, kedaluwarsa, atau sudah digunakan." };
 }
 
 export async function signOut(): Promise<AuthActionResult> {

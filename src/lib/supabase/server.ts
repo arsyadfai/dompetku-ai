@@ -2,6 +2,7 @@ import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { createServerCookieAdapter } from "./cookie-adapter";
 import { requireSupabasePublicConfig } from "./config";
 
 export async function createServerSupabaseClient() {
@@ -9,21 +10,6 @@ export async function createServerSupabaseClient() {
   const cookieStore = await cookies();
 
   return createServerClient(url, publishableKey, {
-    cookies: {
-      getAll() {
-        return cookieStore.getAll();
-      },
-      setAll(cookiesToSet) {
-        for (const { name, value, options } of cookiesToSet) {
-          cookieStore.set(name, value, {
-            ...options,
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
-            path: "/",
-          });
-        }
-      },
-    },
+    cookies: createServerCookieAdapter(cookieStore, process.env.NODE_ENV === "production"),
   });
 }

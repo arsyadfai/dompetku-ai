@@ -8,7 +8,8 @@
     "start": "node --experimental-sqlite ./node_modules/next/dist/bin/next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-sqlite --experimental-strip-types --test src/lib/*.test.mjs"
+    "test": "node --experimental-sqlite --experimental-strip-types --test src/lib/*.test.mjs",
+    "qa:auth:staging": "node --experimental-sqlite --experimental-strip-types scripts/qa-auth-staging.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
