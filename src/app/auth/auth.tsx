@@ -89,6 +89,7 @@ export default function Auth({ initial, error = "", loggedOut, next = "/" }: {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [shown, setShown] = useState({ password: false, confirm: false });
+  const [passwordFocused, setPasswordFocused] = useState(false);
   const [reaction, reactTo] = useState<keyof typeof talk>("idle");
   const [swap, setSwap] = useState(false);
   const previousScreen = useRef(screen);
@@ -99,7 +100,8 @@ export default function Auth({ initial, error = "", loggedOut, next = "/" }: {
   const status = !(screen in actions);
   const checks = passwordChecks(password, confirm);
   const valid = checks.every(rule => rule.met);
-  const mode = status ? "success" : message ? "error" : shown.password || shown.confirm ? "cover"
+  const coverEyes = passwordFocused || shown.password || shown.confirm;
+  const mode = status ? "success" : coverEyes ? "cover" : message ? "error"
     : reaction === "typing" && creating && valid ? "strong" : reaction;
   const [step, title, desc, label] = copy[screen];
 
@@ -117,6 +119,7 @@ export default function Auth({ initial, error = "", loggedOut, next = "/" }: {
   function go(target: Screen) {
     setSwap(register !== (target === "register") && target in actions);
     setPassword(""); setConfirm(""); setShown({ password: false, confirm: false });
+    setPasswordFocused(false);
     reactTo("idle"); setMessage(""); setScreen(target);
   }
 
@@ -165,7 +168,9 @@ export default function Auth({ initial, error = "", loggedOut, next = "/" }: {
         <input id={id} name={id} type={shown[id] ? "text" : "password"} required
           autoComplete={creating ? "new-password" : "current-password"}
           placeholder={first ? "Masukkan kata sandi" : "Ulangi kata sandi"}
-          value={first ? password : confirm} onFocus={() => reactTo("typing")}
+          value={first ? password : confirm}
+          onFocus={() => { setPasswordFocused(true); reactTo("typing"); }}
+          onBlur={() => setPasswordFocused(false)}
           onChange={e => (first ? setPassword : setConfirm)(e.target.value)}/>
         <button type="button" className="show" aria-label={(shown[id] ? "Sembunyikan " : "Tampilkan ") + name.toLowerCase()}
           onClick={() => setShown({ ...shown, [id]: !shown[id] })}>{shown[id] ? "Tutup" : "Lihat"}</button>

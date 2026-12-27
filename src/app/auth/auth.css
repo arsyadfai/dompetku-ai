@@ -123,7 +123,16 @@
 .authV6 .mascot-host[data-mode=typing] .pupils { transform:translate(-3px,2px) }
 .authV6 .mascot-host[data-mode=cover] .eyes, .authV6 .mascot-host[data-mode=cover] .smile { opacity:0; animation:none }
 .authV6 .mascot-host[data-mode=cover] .closed-eyes, .authV6 .mascot-host[data-mode=cover] .cover-hands { opacity:1 }
-.authV6 .mascot-host[data-mode=cover] .pundi-body { animation:none; transform:rotate(-3deg) }
+@media (prefers-reduced-motion: no-preference) {
+  .authV6 .cover-hands path {
+    transform-box:fill-box;
+    transform-origin:center bottom;
+    transform:translate(-12px, 38px) rotate(-18deg);
+    transition:transform .32s cubic-bezier(.22,.75,.25,1);
+  }
+  .authV6 .cover-hands path:last-child { transform:translate(12px, 38px) rotate(18deg) }
+  .authV6 .mascot-host[data-mode=cover] .cover-hands path { transform:translate(0, 0) rotate(0deg) }
+}
 .authV6 .mascot-host[data-mode=error] .smile { opacity:0 }
 .authV6 .mascot-host[data-mode=error] .worry { opacity:1 }
 .authV6 .mascot-host[data-mode=error] .pundi-body { animation:pundi-shake .45s ease-out }
@@ -174,7 +183,6 @@
 .authV6 .authfoot { justify-content:space-between }
 }
 @media(prefers-reduced-motion:reduce){.authV6 .pundi-body, .authV6 .pundi-coin, .authV6 .eyes, .authV6 .pundi-shadow, .authV6 .mascot-host[data-mode=error] .pundi-body, .authV6 .mascot-host[data-mode=strong] .pundi-body, .authV6 .mascot-host[data-mode=success] .pundi-body, .authV6 .mascot-host[data-mode=wave] .pundi-body, .authV6 .mascot-host[data-mode=success] .coin-left, .authV6 .mascot-host[data-mode=strong] .coin-left { animation:none!important }
-.authV6 .mascot-host[data-mode=cover] .pundi-body { transform:none }
 .authV6 .pupils { transition:none }
 .authV6 .password-checklist li.met i { animation:none }
 }
