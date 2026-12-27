@@ -218,6 +218,8 @@ test("staging Next child receives validated explicit config without admin keys o
     publishableKey: "sb_publishable_staging-test-key",
     siteUrl: "http://localhost:3000",
     recoveryMarkerSecret: "unit-test-only-recovery-marker-secret-32-bytes-minimum",
+    probeId: "unit-probe-id",
+    distDir: ".next-auth-qa-unit-test",
   };
   const childEnv = createAuthQaChildEnv({
     NEXT_PUBLIC_SUPABASE_URL: "https://wrong.supabase.co",
@@ -238,12 +240,21 @@ test("staging Next child receives validated explicit config without admin keys o
   assert.equal(childEnv.PUNDIRA_SITE_URL, config.siteUrl);
   assert.equal(childEnv.PUNDIRA_RECOVERY_MARKER_SECRET, config.recoveryMarkerSecret);
   assert.equal(childEnv.PUNDIRA_DEMO_ONLY, "false");
+  assert.equal(childEnv.PUNDIRA_AUTH_QA_HMAC_PROBE, "true");
+  assert.equal(childEnv.PUNDIRA_AUTH_QA_HMAC_PROBE_ID, config.probeId);
+  assert.equal(childEnv.PUNDIRA_AUTH_QA_DIST_DIR, config.distDir);
   assert.equal(childEnv.SUPABASE_TEST_ADMIN_KEY, undefined);
   assert.equal(childEnv.NEXT_PUBLIC_SUPABASE_TEST_ADMIN_KEY, undefined);
   assert.equal(childEnv.SUPABASE_RLS_TEST_USER_A_TOKEN, undefined);
   assert.equal(childEnv.SUPABASE_RLS_TEST_USER_B_TOKEN, undefined);
   assert.equal(childEnv.SUPABASE_RLS_TEST_USER_A_REFRESH_TOKEN, undefined);
   assert.equal(childEnv.KEEP_OTHER_SETTING, "yes");
+
+  const fileFallbackConfig = { ...config, secretFromEnvFile: true };
+  const fallbackEnv = createAuthQaChildEnv({}, fileFallbackConfig);
+  delete fallbackEnv.PUNDIRA_RECOVERY_MARKER_SECRET;
+  fallbackEnv.PUNDIRA_AUTH_QA_HMAC_SECRET_FROM_ENV_FILE = "true";
+  assert.equal(isAuthQaChildEnvValid(fallbackEnv, fileFallbackConfig), true);
 });
 
 test("staging QA probes the Node child config before creating dummy accounts", () => {
@@ -253,10 +264,28 @@ test("staging QA probes the Node child config before creating dummy accounts", (
   const startFunction = source.slice(source.indexOf("async function startLocalNext("), source.indexOf("function cookieJarFromResponse("));
   const probe = startFunction.indexOf("const childProbe = spawnSync(process.execPath");
   const nextSpawn = startFunction.indexOf("nextProcess = spawn(process.execPath");
+  const hmacProbe = startFunction.indexOf("/auth/confirm?qa_hmac_probe=1");
   assert.ok(probe >= 0 && nextSpawn > probe);
+  assert.ok(hmacProbe > nextSpawn);
   assert.ok(startFunction.includes("Boolean(process.versions.node)"));
   assert.match(configSource, /cacheComponents:\s*true/);
   assert.doesNotMatch(routeSource, /export\s+const\s+runtime\s*=/);
+  assert.match(routeSource, /PUNDIRA_AUTH_QA_HMAC_PROBE !== "true"\s*\|\|\s*request\.nextUrl\.hostname !== "localhost"/);
+  assert.match(routeSource, /request\.headers\.get\("x-pundira-qa-hmac-probe-id"\) !== expectedProbeId/);
+  assert.match(routeSource, /createRecoveryMarker\(context, secret\)/);
+  assert.match(routeSource, /verifyRecoveryMarker\(marker, secret, context\)/);
+  assert.match(routeSource, /secretPresent: Boolean\(process\.env\[RECOVERY_MARKER_SECRET_ENV\]\), secretValid: isValidRecoveryMarkerSecret/);
+  assert.match(routeSource, /\{ error: \{ code, secretPresent: Boolean\(process\.env\[RECOVERY_MARKER_SECRET_ENV\]\), secretValid:/);
+  assert.match(source, /Recovery callback diagnostic: code=\$\{code\}; secretPresent=.*secretValid=/);
+  assert.match(source, /async function runProbeOnly\(\)/);
+  assert.match(source, /randomBytes\(32\)\.toString\("base64url"\)/);
+  assert.match(source, /process\.argv\.includes\("--probe-only"\)/);
+  const probeOnly = source.slice(source.indexOf("async function runProbeOnly("), source.indexOf("async function main("));
+  assert.doesNotMatch(probeOnly, /createClient\(|makeLink\(/);
+  assert.match(probeOnly, /workerLostSecret/);
+  assert.match(probeOnly, /writeEnvEntries\(/);
+  assert.match(probeOnly, /await cleanup\(\)/);
+  assert.match(configSource, /PUNDIRA_AUTH_QA_DIST_DIR/);
   const main = source.slice(source.indexOf("async function main("));
   assert.ok(main.indexOf("await startLocalNext(baseUrl, nextChildEnv, childConfig)") < main.indexOf("await makeLink(\"signup\""));
 });

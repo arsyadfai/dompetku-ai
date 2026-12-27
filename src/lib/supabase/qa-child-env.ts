@@ -3,6 +3,9 @@ export type AuthQaChildConfig = {
   publishableKey: string;
   siteUrl: string;
   recoveryMarkerSecret: string;
+  probeId: string;
+  distDir: string;
+  secretFromEnvFile?: boolean;
 };
 
 const adminVariableNames = ["SUPABASE_TEST_ADMIN_KEY", "NEXT_PUBLIC_SUPABASE_TEST_ADMIN_KEY"] as const;
@@ -23,6 +26,10 @@ export function createAuthQaChildEnv(
   childEnv.PUNDIRA_SITE_URL = config.siteUrl;
   childEnv.PUNDIRA_RECOVERY_MARKER_SECRET = config.recoveryMarkerSecret;
   childEnv.PUNDIRA_DEMO_ONLY = "false";
+  childEnv.PUNDIRA_AUTH_QA_HMAC_PROBE = "true";
+  childEnv.PUNDIRA_AUTH_QA_HMAC_PROBE_ID = config.probeId;
+  childEnv.PUNDIRA_AUTH_QA_DIST_DIR = config.distDir;
+  delete childEnv.PUNDIRA_AUTH_QA_HMAC_SECRET_FROM_ENV_FILE;
   return childEnv;
 }
 
@@ -33,8 +40,14 @@ export function isAuthQaChildEnvValid(
   return env.NEXT_PUBLIC_SUPABASE_URL === config.supabaseUrl &&
     env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY === config.publishableKey &&
     env.PUNDIRA_SITE_URL === config.siteUrl &&
-    env.PUNDIRA_RECOVERY_MARKER_SECRET === config.recoveryMarkerSecret &&
+    (config.secretFromEnvFile
+      ? !env.PUNDIRA_RECOVERY_MARKER_SECRET && env.PUNDIRA_AUTH_QA_HMAC_SECRET_FROM_ENV_FILE === "true"
+      : env.PUNDIRA_RECOVERY_MARKER_SECRET === config.recoveryMarkerSecret) &&
     env.PUNDIRA_DEMO_ONLY === "false" &&
+    env.PUNDIRA_AUTH_QA_HMAC_PROBE === "true" &&
+    env.PUNDIRA_AUTH_QA_HMAC_PROBE_ID === config.probeId &&
+    env.PUNDIRA_AUTH_QA_DIST_DIR === config.distDir &&
+    /^\.next-auth-qa-[a-z0-9-]+$/.test(config.distDir) &&
     adminVariableNames.every((name) => !env[name]) &&
     testTokenVariableNames.every((name) => !env[name]);
 }

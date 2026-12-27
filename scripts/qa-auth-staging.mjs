@@ -1,6 +1,7 @@
+import { randomBytes } from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
 import { createServer } from "node:net";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
@@ -25,10 +26,13 @@ const tokenKeys = [
 const tokenKeySet = new Set(tokenKeys);
 const authKeyName = "SUPABASE_TEST_ADMIN_KEY";
 const forbiddenPublicAdminName = "NEXT_PUBLIC_SUPABASE_TEST_ADMIN_KEY";
+const originalTokenEnvironment = new Map(tokenKeys.map((key) => [key, process.env[key]]));
 let nextProcess;
 let adminClient;
 let originalEnvFile;
 let envFileTouched = false;
+let originalTsconfig;
+const qaDistDirPaths = new Set();
 const createdUserIds = new Set();
 
 function parseEnvFile(source) {
@@ -92,25 +96,27 @@ function ensure(condition, message) {
 function reserveLoopbackPort(hostname, port) {
   return new Promise((resolvePromise, rejectPromise) => {
     const probe = createServer();
-    probe.once("error", () => rejectPromise(new Error("QA port is already in use; stop the local app and retry.")));
+    probe.once("error", () => rejectPromise(new Error("QA_PROBE_NEXT_STARTUP:port_conflict")));
     probe.listen(port, hostname, () => probe.close((error) => error ? rejectPromise(error) : resolvePromise()));
   });
 }
 
-async function waitForConfirmRoute(baseUrl) {
-  for (let attempt = 0; attempt < 120; attempt += 1) {
-    if (nextProcess?.exitCode !== null && nextProcess?.exitCode !== undefined) break;
-    try {
-      const response = await fetch(`${baseUrl}/auth/confirm?qa_probe=1`, { redirect: "manual" });
-      if (response.status === 400) return;
-      if (response.status === 403) throw new Error("Auth is guarded by demo mode; staging QA stopped safely.");
-      if (response.status === 503) throw new Error("Auth environment is not configured for this local server.");
-    } catch (error) {
-      if (error instanceof Error && /guarded|not configured/.test(error.message)) throw error;
-    }
-    await new Promise((resolvePromise) => setTimeout(resolvePromise, 500));
-  }
-  throw new Error("Local Next auth callback did not become ready.");
+function getAvailableLocalOrigin() {
+  return new Promise((resolvePromise, rejectPromise) => {
+    const probe = createServer();
+    probe.once("error", () => rejectPromise(new Error("QA_PROBE_NEXT_STARTUP:port_selection_failed")));
+    probe.listen(0, "localhost", () => {
+      const address = probe.address();
+      if (!address || typeof address === "string") {
+        probe.close(() => rejectPromise(new Error("QA_PROBE_NEXT_STARTUP:port_selection_failed")));
+        return;
+      }
+      const origin = `http://localhost:${address.port}`;
+      probe.close((error) => error
+        ? rejectPromise(new Error("QA_PROBE_NEXT_STARTUP:port_selection_failed"))
+        : resolvePromise(origin));
+    });
+  });
 }
 
 async function startLocalNext(baseUrl, childEnv, childConfig) {
@@ -120,18 +126,25 @@ async function startLocalNext(baseUrl, childEnv, childConfig) {
   ensure(url.pathname === "/" && !url.search && !url.hash, "PUNDIRA_SITE_URL must be an origin without a path.");
   ensure(Boolean(process.versions.node), "Local callback QA must run under Node.js.");
   ensure(isAuthQaChildEnvValid(childEnv, childConfig), "Validated Supabase child environment was not forwarded correctly.");
+  const qaDistDirPath = resolve(repoRoot, childConfig.distDir);
+  ensure(qaDistDirPath.startsWith(`${resolve(repoRoot)}\\`) && qaDistDirPath === resolve(repoRoot, childConfig.distDir), "QA build directory must stay inside the repository.");
+  qaDistDirPaths.add(qaDistDirPath);
   const childProbe = spawnSync(process.execPath, ["-e", [
     "const e = process.env;",
-    "const hasRequired = Boolean(e.NEXT_PUBLIC_SUPABASE_URL && e.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY && e.PUNDIRA_SITE_URL && e.PUNDIRA_RECOVERY_MARKER_SECRET);",
+    "const hasHmacSecret = Boolean(e.PUNDIRA_RECOVERY_MARKER_SECRET) || e.PUNDIRA_AUTH_QA_HMAC_SECRET_FROM_ENV_FILE === 'true';",
+    "const hasRequired = Boolean(e.NEXT_PUBLIC_SUPABASE_URL && e.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY && e.PUNDIRA_SITE_URL && hasHmacSecret);",
     "const hasNoAdmin = !e.SUPABASE_TEST_ADMIN_KEY && !e.NEXT_PUBLIC_SUPABASE_TEST_ADMIN_KEY;",
     "const hasNoTokens = !e.SUPABASE_RLS_TEST_USER_A_TOKEN && !e.SUPABASE_RLS_TEST_USER_B_TOKEN && !e.SUPABASE_RLS_TEST_USER_A_REFRESH_TOKEN;",
     "process.exit(process.versions.node && hasRequired && hasNoAdmin && hasNoTokens && e.PUNDIRA_DEMO_ONLY === 'false' ? 0 : 1);",
   ].join(" ")], { cwd: repoRoot, env: childEnv, stdio: "ignore", windowsHide: true });
-  ensure(childProbe.status === 0, "Node child environment probe failed; no dummy accounts were created.");
-  console.log("PASS local callback child config: Node runtime, required config present, admin key and user tokens excluded.");
+  ensure(childProbe.status === 0, "QA_PROBE_NEXT_STARTUP:child_environment_invalid");
   const port = Number(url.port || 80);
   await reserveLoopbackPort(url.hostname, port);
 
+  let startupOutput = "";
+  const rememberStartupOutput = (chunk) => {
+    startupOutput = `${startupOutput}${chunk.toString()}`.slice(-8000);
+  };
   nextProcess = spawn(process.execPath, [
     "--experimental-sqlite",
     resolve(repoRoot, "node_modules/next/dist/bin/next"),
@@ -140,9 +153,43 @@ async function startLocalNext(baseUrl, childEnv, childConfig) {
     url.hostname,
     "--port",
     String(port),
-  ], { cwd: repoRoot, env: childEnv, stdio: "ignore", windowsHide: true });
-  await waitForConfirmRoute(url.origin);
-  return url.origin;
+  ], { cwd: repoRoot, env: childEnv, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+  nextProcess.stdout.on("data", rememberStartupOutput);
+  nextProcess.stderr.on("data", rememberStartupOutput);
+
+  let probeResponse;
+  for (let attempt = 0; attempt < 120; attempt += 1) {
+    if (nextProcess.exitCode !== null) {
+      const conflict = /another next dev server is already running|EADDRINUSE|address already in use|lockfile.+held|port.+in use/i.test(startupOutput);
+      throw new Error(`QA_PROBE_NEXT_STARTUP:${conflict ? "port_or_lock_conflict" : `exit_${nextProcess.exitCode}`}`);
+    }
+    try {
+      probeResponse = await fetch(`${url.origin}/auth/confirm?qa_hmac_probe=1`, {
+        cache: "no-store",
+        headers: { "x-pundira-qa-hmac-probe-id": childConfig.probeId },
+      });
+      if (probeResponse.status === 200 || probeResponse.status === 503) break;
+    } catch {
+      // Keep waiting for this child; the challenge header prevents accepting an old server.
+    }
+    await new Promise((resolvePromise) => setTimeout(resolvePromise, 500));
+  }
+  if (!probeResponse) throw new Error("QA_PROBE_NEXT_STARTUP:child_probe_timeout");
+  let probeResult = null;
+  try { probeResult = await probeResponse.json(); } catch { /* Only controlled fields are reported below. */ }
+  const response = {
+    origin: url.origin,
+    status: probeResponse.status,
+    secretPresent: probeResult?.secretPresent === true,
+    secretValid: probeResult?.secretValid === true,
+  };
+  if (probeResponse.status !== 200 || probeResult?.ok !== true || probeResult?.markerRoundTrip !== true) {
+    const code = typeof probeResult?.error?.code === "string" && /^[a-z0-9_]{1,64}$/.test(probeResult.error.code)
+      ? probeResult.error.code
+      : "hmac_probe_failed";
+    throw new Error(`QA_PROBE_HMAC_ERROR:${code};secretPresent=${response.secretPresent};secretValid=${response.secretValid}`);
+  }
+  return response;
 }
 
 function cookieJarFromResponse(response) {
@@ -197,6 +244,15 @@ async function verifyGeneratedLink({ baseUrl, supabaseUrl, publishableKey, recov
   callbackUrl.searchParams.set("next", nextPath);
   ensure(callbackUrl.hostname === "localhost", "Auth callback hostname must remain localhost.");
   const response = await fetch(callbackUrl, { redirect: "manual", cache: "no-store" });
+  if (type === "recovery" && response.status === 503) {
+    let diagnostic = null;
+    try { diagnostic = await response.json(); } catch { /* Do not print an uncontrolled response body. */ }
+    const error = diagnostic?.error;
+    if (error && typeof error === "object") {
+      const code = typeof error.code === "string" && /^[a-z0-9_]{1,64}$/.test(error.code) ? error.code : "unavailable";
+      console.error(`Recovery callback diagnostic: code=${code}; secretPresent=${error.secretPresent === true}; secretValid=${error.secretValid === true}.`);
+    }
+  }
   console.log(`Auth callback ${type}: HTTP ${response.status}; redirect=${response.headers.has("location") ? "present" : "absent"}; cache=${response.headers.get("cache-control") ?? "absent"}.`);
   ensure(response.status === 307, "Generated Auth link did not complete through the Next callback.");
   ensure((response.headers.get("cache-control") ?? "").toLowerCase().includes("no-store"), "Auth callback did not return no-store cache headers.");
@@ -316,9 +372,18 @@ async function cleanup() {
       }
     }
   }
-  for (const key of tokenKeys) delete process.env[key];
+  for (const [key, value] of originalTokenEnvironment) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
   if (envFileTouched && originalEnvFile !== undefined) writeFileSync(envFilePath, originalEnvFile, "utf8");
+  if (originalTsconfig !== undefined) writeFileSync(join(repoRoot, "tsconfig.json"), originalTsconfig);
+  for (const qaDistDirPath of qaDistDirPaths) {
+    if (existsSync(qaDistDirPath)) rmSync(qaDistDirPath, { recursive: true, force: true });
+  }
   envFileTouched = false;
+  originalTsconfig = undefined;
+  qaDistDirPaths.clear();
   if (failedUserCleanup) console.error("Cleanup incomplete: one or more dummy Auth accounts could not be deleted. Inspect staging Auth users before rerunning.");
   return !failedUserCleanup;
 }
@@ -333,9 +398,75 @@ async function stopLocalNext() {
   });
 }
 
+async function runProbeOnly() {
+  ensure(!process.env.VERCEL, "QA_PROBE_NEXT_STARTUP:vercel_guard");
+  originalEnvFile = readEnvFile();
+  originalTsconfig = readFileSync(join(repoRoot, "tsconfig.json"));
+
+  try {
+    const recoverySecret = randomBytes(32).toString("base64url");
+    const baseUrl = await getAvailableLocalOrigin();
+    const childConfig = {
+      supabaseUrl: "https://qa-probe.invalid",
+      publishableKey: "sb_publishable_local_probe_only",
+      siteUrl: baseUrl,
+      recoveryMarkerSecret: recoverySecret,
+      probeId: randomBytes(24).toString("base64url"),
+      distDir: `.next-auth-qa-${process.pid}-${randomBytes(8).toString("hex")}`,
+    };
+    const childParentEnv = { ...process.env, PUNDIRA_RECOVERY_MARKER_SECRET: recoverySecret };
+    const childEnv = createAuthQaChildEnv(childParentEnv, childConfig);
+    ensure(isValidRecoveryMarkerSecret(recoverySecret), "QA_PROBE_HMAC_ERROR:generated_secret_invalid");
+    ensure(isAuthQaChildEnvValid(childEnv, childConfig), "QA_PROBE_HMAC_ERROR:child_config_invalid");
+    ensure(!childEnv[authKeyName] && !childEnv[forbiddenPublicAdminName], "QA_PROBE_HMAC_ERROR:admin_key_forwarded");
+
+    const protectedLines = originalEnvFile.split(/\r?\n/).filter((line) => /^\s*(?:export\s+)?(?:SUPABASE_TEST_ADMIN_KEY|NEXT_PUBLIC_SUPABASE_TEST_ADMIN_KEY|SUPABASE_RLS_TEST_USER_[A-Z_]+_TOKEN)\s*=/.test(line));
+    if (protectedLines.length) {
+      writeEnvEntries({}, new Set([authKeyName, forbiddenPublicAdminName, ...tokenKeySet]));
+    }
+
+    let probe;
+    try {
+      probe = await startLocalNext(baseUrl, childEnv, childConfig);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      const workerLostSecret = message.includes("QA_PROBE_HMAC_ERROR:recovery_secret_missing;secretPresent=false;secretValid=false");
+      if (!workerLostSecret) throw error;
+
+      await stopLocalNext();
+      writeEnvEntries(
+        { [RECOVERY_MARKER_SECRET_ENV]: recoverySecret },
+        new Set([authKeyName, forbiddenPublicAdminName, ...tokenKeySet, RECOVERY_MARKER_SECRET_ENV]),
+      );
+      const fileEntries = parseEnvFile(readEnvFile());
+      ensure(fileEntries.get(RECOVERY_MARKER_SECRET_ENV) === recoverySecret, "QA_PROBE_HMAC_ERROR:env_file_fallback_not_written");
+      ensure(!fileEntries.has(authKeyName) && !fileEntries.has(forbiddenPublicAdminName), "QA_PROBE_HMAC_ERROR:admin_key_in_env_file");
+
+      const fallbackConfig = {
+        ...childConfig,
+        secretFromEnvFile: true,
+        distDir: `.next-auth-qa-${process.pid}-${randomBytes(8).toString("hex")}`,
+      };
+      const fallbackEnv = { ...childEnv };
+      delete fallbackEnv.PUNDIRA_RECOVERY_MARKER_SECRET;
+      fallbackEnv.PUNDIRA_AUTH_QA_HMAC_SECRET_FROM_ENV_FILE = "true";
+      fallbackEnv.PUNDIRA_AUTH_QA_DIST_DIR = fallbackConfig.distDir;
+      ensure(isAuthQaChildEnvValid(fallbackEnv, fallbackConfig), "QA_PROBE_HMAC_ERROR:env_file_fallback_config_invalid");
+      probe = await startLocalNext(baseUrl, fallbackEnv, fallbackConfig);
+    }
+    console.log(`origin=${probe.origin}; status=${probe.status}; secretPresent=${probe.secretPresent}; secretValid=${probe.secretValid}`);
+    ensure(probe.secretPresent && probe.secretValid, "QA_PROBE_HMAC_ERROR:secret_not_available_in_child");
+  } finally {
+    await cleanup();
+  }
+}
+
 async function main() {
+  if (process.argv.includes("--probe-only")) return runProbeOnly();
+
   const source = readEnvFile();
   originalEnvFile = source;
+  originalTsconfig = readFileSync(join(repoRoot, "tsconfig.json"));
   const entries = parseEnvFile(source);
   ensure(!process.env[forbiddenPublicAdminName] && !entries.has(forbiddenPublicAdminName), "Refusing a public NEXT_PUBLIC admin key configuration.");
   ensure(!process.env.VERCEL, "Refusing staging QA inside a Vercel deployment.");
@@ -354,23 +485,23 @@ async function main() {
   ensure(isValidRecoveryMarkerSecret(recoverySecret) && recoverySecret !== adminKey, "A dedicated PUNDIRA_RECOVERY_MARKER_SECRET of at least 32 random bytes is required; it must not be a Supabase key.");
   ensure(tokenKeys.every((key) => !process.env[key] && !entries.has(key)), "Existing RLS QA token variables are present; refusing to overwrite them.");
 
-  const site = new URL(siteUrl);
-  ensure(site.hostname === "localhost" && site.protocol === "http:", "PUNDIRA_SITE_URL must point to local HTTP localhost for callback QA.");
-  const baseUrl = site.origin;
+  const configuredSite = new URL(siteUrl);
+  ensure(configuredSite.hostname === "localhost" && configuredSite.protocol === "http:", "PUNDIRA_SITE_URL must point to local HTTP localhost for callback QA.");
+  const baseUrl = await getAvailableLocalOrigin();
   const childConfig = {
     supabaseUrl: supabaseConfig.url,
     publishableKey: supabaseConfig.publishableKey,
     siteUrl: baseUrl,
     recoveryMarkerSecret: recoverySecret,
+    probeId: randomBytes(24).toString("base64url"),
+    distDir: `.next-auth-qa-${process.pid}-${randomBytes(8).toString("hex")}`,
   };
   const nextChildEnv = createAuthQaChildEnv(process.env, childConfig);
   ensure(isAuthQaChildEnvValid(nextChildEnv, childConfig), "Validated local callback child configuration is inconsistent.");
-  await reserveLoopbackPort(site.hostname, Number(site.port || 80));
 
-  const originalAdminLine = source.split(/\r?\n/).find((line) => /^\s*(?:export\s+)?SUPABASE_TEST_ADMIN_KEY\s*=/.test(line));
-  const hasAdminKeyInFile = Boolean(originalAdminLine);
-  if (hasAdminKeyInFile) {
-    writeEnvEntries({}, new Set([authKeyName, ...tokenKeySet]));
+  const protectedLines = source.split(/\r?\n/).filter((line) => /^\s*(?:export\s+)?(?:SUPABASE_TEST_ADMIN_KEY|NEXT_PUBLIC_SUPABASE_TEST_ADMIN_KEY|SUPABASE_RLS_TEST_USER_[A-Z_]+_TOKEN)\s*=/.test(line));
+  if (protectedLines.length) {
+    writeEnvEntries({}, new Set([authKeyName, forbiddenPublicAdminName, ...tokenKeySet]));
   }
 
   const adminEnv = {
@@ -388,8 +519,9 @@ async function main() {
   const recoveredPasswordA = `Qa-${crypto.randomUUID()}-R2!`;
 
   try {
-    const origin = await startLocalNext(baseUrl, nextChildEnv, childConfig);
-    ensure(origin === baseUrl, "Local callback origin changed unexpectedly.");
+    const localProbe = await startLocalNext(baseUrl, nextChildEnv, childConfig);
+    console.log(`HMAC probe origin=${localProbe.origin}; status=${localProbe.status}; secretPresent=${localProbe.secretPresent}; secretValid=${localProbe.secretValid}.`);
+    ensure(localProbe.origin === baseUrl, "Local callback origin changed unexpectedly.");
 
     const signupA = await makeLink("signup", emailA, initialPasswordA, `${baseUrl}/auth/confirm?next=%2F`);
     const signupB = await makeLink("signup", emailB, passwordB, `${baseUrl}/auth/confirm?next=%2F`);
