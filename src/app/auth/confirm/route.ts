@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthPoCUnavailableReason, getAuthSiteUrl } from "@/lib/supabase/config";
 import { safeInternalPath } from "@/lib/supabase/auth-input";
-import { createRecoveryMarker, hashRecoveryMarker, RECOVERY_MARKER_COOKIE, RECOVERY_MARKER_TTL_SECONDS, getVerifiedRecoveryContext } from "@/lib/supabase/recovery-marker";
+import { createRecoveryMarker, RECOVERY_MARKER_COOKIE, RECOVERY_MARKER_TTL_SECONDS, getVerifiedRecoveryContext } from "@/lib/supabase/recovery-marker";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const noStoreHeaders = { "Cache-Control": "private, no-store, no-cache, max-age=0", Expires: "0", Pragma: "no-cache" };
@@ -41,15 +41,11 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Tautan pemulihan tidak valid atau kedaluwarsa." }, { status: 400, headers: noStoreHeaders });
     }
 
-    recoveryMarker = createRecoveryMarker();
-    const markerHash = hashRecoveryMarker(recoveryMarker);
-    const { data: markerIssued, error: markerError } = await supabase.rpc("issue_password_recovery_marker", {
-      p_marker_hash: markerHash,
-      p_ttl_seconds: RECOVERY_MARKER_TTL_SECONDS,
-    });
-    if (markerError || markerIssued !== true) {
+    try {
+      recoveryMarker = createRecoveryMarker(context, process.env.PUNDIRA_RECOVERY_MARKER_SECRET ?? "");
+    } catch {
       await supabase.auth.signOut({ scope: "local" });
-      return NextResponse.json({ error: "Sesi pemulihan tidak dapat disiapkan. Silakan minta tautan baru." }, { status: 503, headers: noStoreHeaders });
+      return NextResponse.json({ error: "Sesi pemulihan belum dapat disiapkan. Silakan minta tautan baru." }, { status: 503, headers: noStoreHeaders });
     }
     redirectPath = "/reset-password";
   }

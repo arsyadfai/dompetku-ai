@@ -4,8 +4,14 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
-import { hasRecoveryAuthenticationMethod } from "../src/lib/supabase/auth-input.ts";
-import { createRecoveryMarker, hashRecoveryMarker, RECOVERY_MARKER_COOKIE } from "../src/lib/supabase/recovery-marker.ts";
+import {
+  createRecoveryMarker,
+  getVerifiedRecoveryContext,
+  isValidRecoveryMarkerSecret,
+  RECOVERY_MARKER_COOKIE,
+  RECOVERY_MARKER_SECRET_ENV,
+  verifyRecoveryMarker,
+} from "../src/lib/supabase/recovery-marker.ts";
 
 const repoRoot = process.cwd();
 const envFilePath = join(repoRoot, ".env.local");
@@ -177,7 +183,7 @@ function createSsrClient(url, publishableKey, jar) {
   });
 }
 
-async function verifyGeneratedLink({ baseUrl, supabaseUrl, publishableKey, hashedToken, type, nextPath, expectedUserId }) {
+async function verifyGeneratedLink({ baseUrl, supabaseUrl, publishableKey, recoverySecret, hashedToken, type, nextPath, expectedUserId }) {
   const callbackUrl = new URL("/auth/confirm", baseUrl);
   callbackUrl.searchParams.set("token_hash", hashedToken);
   callbackUrl.searchParams.set("type", type);
@@ -214,11 +220,16 @@ async function verifyGeneratedLink({ baseUrl, supabaseUrl, publishableKey, hashe
   }
 
   const recoveryMarker = jar.get(RECOVERY_MARKER_COOKIE) ?? null;
+  const context = getVerifiedRecoveryContext(claimsResult.data?.claims, expectedUserId);
   if (type === "recovery") {
     const markerCookie = cookieDetails.find((cookie) => cookie.name === RECOVERY_MARKER_COOKIE);
     ensure(recoveryMarker && markerCookie, "Recovery callback did not issue the HttpOnly recovery marker cookie.");
     ensure(markerCookie.httpOnly && String(markerCookie.sameSite).toLowerCase() === "lax", "Recovery marker cookie security flags are invalid.");
     ensure(markerCookie.path === "/reset-password", "Recovery marker cookie path is wider than the reset route.");
+    ensure(context, "Recovery session claims could not be bound to the verified user.");
+    const verifiedMarker = verifyRecoveryMarker(recoveryMarker, recoverySecret, context);
+    ensure(verifiedMarker, "Recovery marker HMAC or session binding is invalid.");
+    return { client: ssrClient, jar, recoveryMarker, context, verifiedMarker, claims: claimsResult.data.claims };
   } else {
     ensure(!recoveryMarker, "Signup/email callback must not issue a recovery marker.");
   }
@@ -230,7 +241,7 @@ async function verifyGeneratedLink({ baseUrl, supabaseUrl, publishableKey, hashe
   const userMatch = !userResult.error && userResult.data.user?.id === expectedUserId;
   console.log(`SSR verification: claims=${claimsResult.error ? `error:${claimsResult.error.code ?? claimsResult.error.status ?? "unknown"}` : "ok"}; claimsSubjectMatches=${claimsMatch}; getUser=${userResult.error ? `error:${userResult.error.code ?? userResult.error.status ?? "unknown"}` : "ok"}; userMatches=${userMatch}.`);
   ensure(claimsMatch && userMatch, "SSR client could not verify the callback session cookie with getClaims and getUser.");
-  return { client: ssrClient, jar, recoveryMarker };
+  return { client: ssrClient, jar, recoveryMarker, context, claims: claimsResult.data.claims };
 }
 
 async function makeLink(type, email, password, redirectTo) {
@@ -249,11 +260,6 @@ async function signIn(supabaseUrl, publishableKey, email, password) {
   const { data, error } = await client.auth.signInWithPassword({ email, password });
   ensure(!error && data.session?.access_token && data.session.refresh_token, "Dummy account password sign-in failed.");
   return { accessToken: data.session.access_token, refreshToken: data.session.refresh_token, client };
-}
-
-async function expectMarkerDenied(client, rpcName, args, label) {
-  const { data, error } = await client.rpc(rpcName, args);
-  ensure(!error && data === false, `${label} must be denied by the recovery marker store.`);
 }
 
 async function runRlsTests(tokens) {
@@ -329,9 +335,11 @@ async function main() {
   const publishableKey = getValue("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", entries);
   const siteUrl = getValue("PUNDIRA_SITE_URL", entries);
   const adminKey = process.env[authKeyName] ?? entries.get(authKeyName) ?? "";
+  const recoverySecret = getValue(RECOVERY_MARKER_SECRET_ENV, entries);
   ensure(url && publishableKey?.startsWith("sb_publishable_") && siteUrl, "Supabase project URL, sb_publishable_ key, and local site URL are required.");
   ensure(adminKey && isServiceRoleKey(adminKey), "SUPABASE_TEST_ADMIN_KEY must be a Supabase secret/service-role key available only to this script.");
   ensure(adminKey !== publishableKey, "The admin key must not be the public key.");
+  ensure(isValidRecoveryMarkerSecret(recoverySecret) && recoverySecret !== adminKey, "A dedicated PUNDIRA_RECOVERY_MARKER_SECRET of at least 32 random bytes is required; it must not be a Supabase key.");
   ensure(tokenKeys.every((key) => !process.env[key] && !entries.has(key)), "Existing RLS QA token variables are present; refusing to overwrite them.");
 
   const site = new URL(siteUrl);
@@ -365,10 +373,8 @@ async function main() {
 
     const signupA = await makeLink("signup", emailA, initialPasswordA, `${baseUrl}/auth/confirm?next=%2F`);
     const signupB = await makeLink("signup", emailB, passwordB, `${baseUrl}/auth/confirm?next=%2F`);
-    const verifiedA = await verifyGeneratedLink({ baseUrl, supabaseUrl: url, publishableKey, ...signupA, expectedUserId: signupA.userId, type: "signup", nextPath: "/" });
-    await verifyGeneratedLink({ baseUrl, supabaseUrl: url, publishableKey, ...signupB, expectedUserId: signupB.userId, type: "signup", nextPath: "/" });
-    const signupMarkerHash = hashRecoveryMarker(createRecoveryMarker());
-    await expectMarkerDenied(verifiedA.client, "issue_password_recovery_marker", { p_marker_hash: signupMarkerHash, p_ttl_seconds: 600 }, "Signup OTP session");
+    const verifiedA = await verifyGeneratedLink({ baseUrl, supabaseUrl: url, publishableKey, recoverySecret, ...signupA, expectedUserId: signupA.userId, type: "signup", nextPath: "/" });
+    await verifyGeneratedLink({ baseUrl, supabaseUrl: url, publishableKey, recoverySecret, ...signupB, expectedUserId: signupB.userId, type: "signup", nextPath: "/" });
 
     const beforeRefresh = await verifiedA.client.auth.getSession();
     ensure(beforeRefresh.data.session?.refresh_token, "SSR cookie did not retain a refresh token.");
@@ -379,32 +385,40 @@ async function main() {
     ensure(!afterRefreshClaims.error && afterRefreshClaims.data?.claims?.sub === signupA.userId, "SSR cookie was not updated after token refresh.");
 
     const normalLogin = await signIn(url, publishableKey, emailA, initialPasswordA);
-    await expectMarkerDenied(normalLogin.client, "issue_password_recovery_marker", { p_marker_hash: hashRecoveryMarker(createRecoveryMarker()), p_ttl_seconds: 600 }, "Password login session");
+    const normalClaims = await normalLogin.client.auth.getClaims();
+    const normalUser = await normalLogin.client.auth.getUser();
+    const normalContext = !normalClaims.error && !normalUser.error
+      ? getVerifiedRecoveryContext(normalClaims.data.claims, normalUser.data.user?.id)
+      : null;
+    ensure(normalContext && !verifyRecoveryMarker("tampered", recoverySecret, normalContext), "Ordinary password login unexpectedly passed recovery marker verification.");
     await normalLogin.client.auth.signOut({ scope: "local" });
 
     const recovery = await makeLink("recovery", emailA, undefined, `${baseUrl}/auth/confirm?next=%2Freset-password`);
     ensure(recovery.userId === signupA.userId, "Recovery link resolved to the wrong dummy account.");
-    const recoverySession = await verifyGeneratedLink({ baseUrl, supabaseUrl: url, publishableKey, ...recovery, type: "recovery", nextPath: "/reset-password", expectedUserId: signupA.userId });
+    const recoverySession = await verifyGeneratedLink({ baseUrl, supabaseUrl: url, publishableKey, recoverySecret, ...recovery, type: "recovery", nextPath: "/reset-password", expectedUserId: signupA.userId });
+    ensure(verifiedA.context && !verifyRecoveryMarker(recoverySession.recoveryMarker, recoverySecret, verifiedA.context), "Signup OTP session unexpectedly accepted a recovery marker.");
     const recoveryClaims = await recoverySession.client.auth.getClaims();
-    ensure(!recoveryClaims.error && hasRecoveryAuthenticationMethod(recoveryClaims.data.claims), "SSR recovery session did not contain recovery AMR.");
+    ensure(!recoveryClaims.error, "SSR recovery session did not return verified claims.");
     const recoveryUser = await recoverySession.client.auth.getUser();
     ensure(!recoveryUser.error && recoveryUser.data.user?.id === signupA.userId, "Recovery SSR cookie did not resolve the test user.");
 
-    const expiredMarker = createRecoveryMarker();
-    const expiredHash = hashRecoveryMarker(expiredMarker);
-    const { data: shortMarkerIssued, error: shortMarkerIssueError } = await recoverySession.client.rpc("issue_password_recovery_marker", {
-      p_marker_hash: expiredHash,
-      p_ttl_seconds: 1,
-    });
-    ensure(!shortMarkerIssueError && shortMarkerIssued === true, "Could not create isolated short-lived marker for expiry QA.");
-    await new Promise((resolvePromise) => setTimeout(resolvePromise, 1200));
-    await expectMarkerDenied(recoverySession.client, "consume_password_recovery_marker", { p_marker_hash: expiredHash }, "Expired recovery marker");
+    const expiredMarker = createRecoveryMarker(recoverySession.context, recoverySecret, Math.floor(Date.now() / 1000) - 601);
+    ensure(!verifyRecoveryMarker(expiredMarker, recoverySecret, recoverySession.context), "Expired HMAC marker was accepted.");
+    const [markerPayload, markerSignature] = recoverySession.recoveryMarker.split(".");
+    const tamperedMarker = `${markerPayload[0] === "A" ? "B" : "A"}${markerPayload.slice(1)}.${markerSignature}`;
+    ensure(!verifyRecoveryMarker(tamperedMarker, recoverySecret, recoverySession.context), "Tampered HMAC marker was accepted.");
+    ensure(!verifyRecoveryMarker(recoverySession.recoveryMarker, recoverySecret, normalContext), "Recovery marker was accepted by another session.");
 
-    const actualMarkerHash = hashRecoveryMarker(recoverySession.recoveryMarker);
-    await expectMarkerDenied(recoverySession.client, "consume_password_recovery_marker", { p_marker_hash: hashRecoveryMarker(createRecoveryMarker()) }, "Wrong recovery marker");
-    const { data: markerConsumed, error: markerConsumeError } = await recoverySession.client.rpc("consume_password_recovery_marker", { p_marker_hash: actualMarkerHash });
+    const { data: markerConsumed, error: markerConsumeError } = await recoverySession.client.rpc("consume_password_recovery_marker", {
+      p_marker_id_hash: recoverySession.verifiedMarker.markerIdHash,
+      p_expires_at: new Date(recoverySession.verifiedMarker.expiresAt * 1000).toISOString(),
+    });
     ensure(!markerConsumeError && markerConsumed === true, "Valid recovery marker could not be consumed.");
-    await expectMarkerDenied(recoverySession.client, "consume_password_recovery_marker", { p_marker_hash: actualMarkerHash }, "Replayed recovery marker");
+    const { data: replayConsumed, error: replayError } = await recoverySession.client.rpc("consume_password_recovery_marker", {
+      p_marker_id_hash: recoverySession.verifiedMarker.markerIdHash,
+      p_expires_at: new Date(recoverySession.verifiedMarker.expiresAt * 1000).toISOString(),
+    });
+    ensure(!replayError && replayConsumed === false, "Replayed recovery marker was consumed a second time.");
 
     const passwordUpdate = await recoverySession.client.auth.updateUser({ password: recoveredPasswordA });
     ensure(!passwordUpdate.error, "Password update from the recovery SSR session failed.");
@@ -413,7 +427,7 @@ async function main() {
 
     const tokensA = await signIn(url, publishableKey, emailA, recoveredPasswordA);
     const tokensB = await signIn(url, publishableKey, emailB, passwordB);
-    console.log("PASS recovery marker: signup/password sessions denied; wrong, expired and replayed markers denied; one valid marker consumed; new password sign-in succeeded.");
+    console.log("PASS recovery marker: HMAC tampering, expiry, and session mismatch rejected; one valid marker consumed; replay denied; new password sign-in succeeded.");
     const tokens = {
       SUPABASE_RLS_TEST_USER_A_TOKEN: tokensA.accessToken,
       SUPABASE_RLS_TEST_USER_B_TOKEN: tokensB.accessToken,

@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuthPoCUnavailableReason, getAuthSiteUrl } from "@/lib/supabase/config";
 import { parseCredentials, parseEmail } from "@/lib/supabase/auth-input";
-import { completeRecoveryWithMarker, getVerifiedRecoveryContext, RECOVERY_MARKER_COOKIE } from "@/lib/supabase/recovery-marker";
+import { completeRecoveryWithMarker, getVerifiedRecoveryContext, RECOVERY_MARKER_COOKIE, RECOVERY_MARKER_SECRET_ENV } from "@/lib/supabase/recovery-marker";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export type AuthActionResult = { ok: boolean; message: string };
@@ -83,9 +83,13 @@ export async function completePasswordRecovery(formData: FormData): Promise<Auth
       claims,
       verifiedUserId: !userError ? userData.user?.id : null,
       marker,
-      consumeMarker: async (markerHash, context) => {
-        if (!recoveryContext || recoveryContext.userId !== context.userId || recoveryContext.sessionId !== context.sessionId) return false;
-        const { data, error } = await supabase.rpc("consume_password_recovery_marker", { p_marker_hash: markerHash });
+      secret: process.env[RECOVERY_MARKER_SECRET_ENV] ?? "",
+      consumeMarker: async (verifiedMarker) => {
+        if (!recoveryContext || recoveryContext.userId !== verifiedMarker.userId || recoveryContext.sessionId !== verifiedMarker.sessionId) return false;
+        const { data, error } = await supabase.rpc("consume_password_recovery_marker", {
+          p_marker_id_hash: verifiedMarker.markerIdHash,
+          p_expires_at: new Date(verifiedMarker.expiresAt * 1000).toISOString(),
+        });
         return !error && data === true;
       },
       updatePassword: async () => {

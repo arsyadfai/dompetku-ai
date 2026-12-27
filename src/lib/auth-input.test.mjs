@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { getAuthPoCUnavailableReason, getAuthSiteUrl, getSupabasePublicConfig, isAuthPoCEnabled } from "./supabase/config.ts";
-import { hasRecoveryAuthenticationMethod, parseCredentials, parseEmail, safeInternalPath } from "./supabase/auth-input.ts";
+import { parseCredentials, parseEmail, safeInternalPath } from "./supabase/auth-input.ts";
 import { forwardSupabaseHeaders } from "./supabase/proxy-headers.ts";
 import { createServerCookieAdapter } from "./supabase/cookie-adapter.ts";
-import { completeRecoveryWithMarker, createRecoveryMarker, getVerifiedRecoveryContext, hashRecoveryMarker } from "./supabase/recovery-marker.ts";
+import { completeRecoveryWithMarker, createRecoveryMarker, getVerifiedRecoveryContext, verifyRecoveryMarker } from "./supabase/recovery-marker.ts";
 
 test("Supabase config fails closed and accepts a valid project URL/key pair", () => {
   assert.equal(getSupabasePublicConfig({}), null);
@@ -57,49 +57,56 @@ test("auth callback path is constrained to a local path allowlist", () => {
   assert.equal(safeInternalPath("/\\elsewhere.test"), "/");
 });
 
-test("only a verified recovery AMR may complete a password recovery", () => {
-  assert.equal(hasRecoveryAuthenticationMethod({ amr: [{ method: "recovery", timestamp: 1 }] }), true);
-  assert.equal(hasRecoveryAuthenticationMethod({ amr: [{ method: "password", timestamp: 1 }] }), false);
-  assert.equal(hasRecoveryAuthenticationMethod({}), false);
-  assert.equal(hasRecoveryAuthenticationMethod({ amr: [null, "recovery", { method: "otp" }] }), false);
-});
-
 const recoveryClaims = {
   sub: "user-a",
   session_id: "6d92cdea-e18f-41a7-923d-15c8fe8a34c0",
-  amr: [{ method: "recovery", timestamp: 1 }],
 };
+const recoverySecret = "unit-test-only-recovery-marker-secret-32-bytes-minimum";
+const recoveryContext = { userId: "user-a", sessionId: recoveryClaims.session_id };
 
-test("recovery marker is random, hashed, and bound to verified user and session claims", () => {
-  const first = createRecoveryMarker();
-  const second = createRecoveryMarker();
-  assert.match(first, /^[A-Za-z0-9_-]{43}$/);
+test("HMAC recovery marker is bound to sub, session_id, and expiry without AMR", () => {
+  const first = createRecoveryMarker(recoveryContext, recoverySecret);
+  const second = createRecoveryMarker(recoveryContext, recoverySecret);
   assert.notEqual(first, second);
-  assert.match(hashRecoveryMarker(first), /^[a-f0-9]{64}$/);
-  assert.equal(hashRecoveryMarker("short"), null);
   assert.deepEqual(getVerifiedRecoveryContext(recoveryClaims, "user-a"), {
     userId: "user-a",
     sessionId: recoveryClaims.session_id,
   });
   assert.equal(getVerifiedRecoveryContext(recoveryClaims, "user-b"), null);
   assert.equal(getVerifiedRecoveryContext({ ...recoveryClaims, session_id: "bad" }, "user-a"), null);
-  assert.equal(getVerifiedRecoveryContext({ ...recoveryClaims, amr: [{ method: "otp" }] }, "user-a"), null);
-  assert.equal(getVerifiedRecoveryContext({ ...recoveryClaims, amr: [{ method: "password" }] }, "user-a"), null);
+  const verified = verifyRecoveryMarker(first, recoverySecret, recoveryContext);
+  assert.equal(verified?.userId, "user-a");
+  assert.equal(verified?.sessionId, recoveryClaims.session_id);
+  assert.match(verified?.markerIdHash ?? "", /^[a-f0-9]{64}$/);
+  assert.ok(verified.expiresAt > Math.floor(Date.now() / 1000));
+  const [payload, signature] = first.split(".");
+  const tampered = `${payload[0] === "A" ? "B" : "A"}${payload.slice(1)}.${signature}`;
+  assert.equal(verifyRecoveryMarker(tampered, recoverySecret, recoveryContext), null);
+  assert.equal(verifyRecoveryMarker(first, `${recoverySecret}-wrong`, recoveryContext), null);
+  assert.equal(verifyRecoveryMarker(first, recoverySecret, { ...recoveryContext, sessionId: "eb97f583-2e5f-4404-960c-281ff76cc987" }), null);
+  assert.equal(verifyRecoveryMarker(first, recoverySecret, { ...recoveryContext, userId: "user-b" }), null);
+  const expired = createRecoveryMarker(recoveryContext, recoverySecret, Math.floor(Date.now() / 1000) - 601);
+  assert.equal(verifyRecoveryMarker(expired, recoverySecret, recoveryContext), null);
+  assert.throws(() => createRecoveryMarker(recoveryContext, "sb_secret_not-an-app-secret"));
+  assert.throws(() => createRecoveryMarker(recoveryContext, "sb_publishable_not-an-app-secret"));
+  const jwtPayload = Buffer.from(JSON.stringify({ role: "service_role" })).toString("base64url");
+  assert.throws(() => createRecoveryMarker(recoveryContext, `a.${jwtPayload}.c`));
 });
 
 test("recovery marker completion consumes once before password update and session revoke", async () => {
-  const marker = createRecoveryMarker();
-  const markerHash = hashRecoveryMarker(marker);
-  const stored = new Set([markerHash]);
+  const marker = createRecoveryMarker(recoveryContext, recoverySecret);
+  const verified = verifyRecoveryMarker(marker, recoverySecret, recoveryContext);
+  const stored = new Set([verified.markerIdHash]);
   const events = [];
   const result = await completeRecoveryWithMarker({
     claims: recoveryClaims,
     verifiedUserId: "user-a",
     marker,
-    consumeMarker: async (hash, context) => {
-      assert.equal(context.userId, "user-a");
-      assert.equal(context.sessionId, recoveryClaims.session_id);
-      const available = stored.delete(hash);
+    secret: recoverySecret,
+    consumeMarker: async (token) => {
+      assert.equal(token.userId, "user-a");
+      assert.equal(token.sessionId, recoveryClaims.session_id);
+      const available = stored.delete(token.markerIdHash);
       events.push("consume");
       return available;
     },
@@ -113,25 +120,29 @@ test("recovery marker completion consumes once before password update and sessio
     claims: recoveryClaims,
     verifiedUserId: "user-a",
     marker,
-    consumeMarker: async (hash) => stored.delete(hash),
+    secret: recoverySecret,
+    consumeMarker: async (token) => stored.delete(token.markerIdHash),
     updatePassword: async () => { assert.fail("replay must not update a password"); },
     revokeSession: async () => true,
   });
   assert.equal(replay, "invalid");
 });
 
-test("ordinary password and signup OTP sessions cannot enter recovery completion", async () => {
-  for (const claims of [
-    { ...recoveryClaims, amr: [{ method: "password" }] },
-    { ...recoveryClaims, amr: [{ method: "otp" }] },
-  ]) {
+test("ordinary password and signup OTP sessions cannot reuse a recovery HMAC", async () => {
+  const recoveryMarker = createRecoveryMarker(recoveryContext, recoverySecret);
+  const normalContexts = [
+    { sub: "user-a", session_id: "eb97f583-2e5f-4404-960c-281ff76cc987" },
+    { sub: "user-a", session_id: "9f9e48a1-d2d2-45eb-98df-96fd9c3b2df2", amr: [{ method: "otp" }] },
+  ];
+  for (const claims of normalContexts) {
     let consumed = false;
     const result = await completeRecoveryWithMarker({
       claims,
       verifiedUserId: "user-a",
-      marker: createRecoveryMarker(),
+      marker: recoveryMarker,
+      secret: recoverySecret,
       consumeMarker: async () => { consumed = true; return true; },
-      updatePassword: async () => { assert.fail("non-recovery session must not update a password"); },
+      updatePassword: async () => { assert.fail("a marker for another session must not update a password"); },
       revokeSession: async () => true,
     });
     assert.equal(result, "invalid");
@@ -140,31 +151,44 @@ test("ordinary password and signup OTP sessions cannot enter recovery completion
 });
 
 test("wrong, expired, and replayed markers fail closed", async () => {
-  const validMarker = createRecoveryMarker();
-  const wrongMarker = createRecoveryMarker();
-  const validHash = hashRecoveryMarker(validMarker);
-  const expiredMarker = createRecoveryMarker();
-  const expiredHash = hashRecoveryMarker(expiredMarker);
-  const stored = new Map([[validHash, Date.now() + 60_000], [expiredHash, Date.now() - 1]]);
-  const consume = async (hash) => {
-    const expiresAt = stored.get(hash);
-    if (!expiresAt || expiresAt <= Date.now()) return false;
-    stored.delete(hash);
-    return true;
+  const validMarker = createRecoveryMarker(recoveryContext, recoverySecret);
+  const wrongMarker = createRecoveryMarker({ ...recoveryContext, sessionId: "eb97f583-2e5f-4404-960c-281ff76cc987" }, recoverySecret);
+  const expiredMarker = createRecoveryMarker(recoveryContext, recoverySecret, Math.floor(Date.now() / 1000) - 601);
+  const validToken = verifyRecoveryMarker(validMarker, recoverySecret, recoveryContext);
+  const stored = new Set([validToken.markerIdHash]);
+  const consume = async (token) => {
+    const available = stored.has(token.markerIdHash);
+    stored.delete(token.markerIdHash);
+    return available;
   };
   const check = (marker) => completeRecoveryWithMarker({
     claims: recoveryClaims,
     verifiedUserId: "user-a",
     marker,
-    consumeMarker: async (hash) => consume(hash),
+    secret: recoverySecret,
+    consumeMarker: async (token) => consume(token),
     updatePassword: async () => true,
     revokeSession: async () => true,
   });
   assert.equal(await check(wrongMarker), "invalid");
-  assert.equal(await check(createRecoveryMarker()), "invalid");
   assert.equal(await check(validMarker), "success");
   assert.equal(await check(validMarker), "invalid");
   assert.equal(await check(expiredMarker), "invalid");
+  assert.equal(stored.size, 0);
+});
+
+test("RPC consume metadata is restricted to an active user session and one use", async () => {
+  const marker = createRecoveryMarker(recoveryContext, recoverySecret);
+  const verified = verifyRecoveryMarker(marker, recoverySecret, recoveryContext);
+  const consumedSessionIds = new Set();
+  const consume = async (token) => {
+    if (token.userId !== recoveryContext.userId || token.sessionId !== recoveryContext.sessionId || token.expiresAt <= Math.floor(Date.now() / 1000)) return false;
+    if (consumedSessionIds.has(token.sessionId)) return false;
+    consumedSessionIds.add(token.sessionId);
+    return true;
+  };
+  assert.equal(await consume(verified), true);
+  assert.equal(await consume(verified), false);
 });
 
 test("Supabase cache headers are forwarded to the final proxy response", () => {
