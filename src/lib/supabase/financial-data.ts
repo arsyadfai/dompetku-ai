@@ -252,5 +252,3 @@ export async function deleteOwnedContribution(client: SupabaseClient, userId: st
   if (error) throwQueryError(error, "Kontribusi tidak dapat dihapus.");
   return Array.isArray(data) && data.length > 0;
 }
-
-\n
