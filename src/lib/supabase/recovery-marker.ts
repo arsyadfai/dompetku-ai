@@ -102,7 +102,12 @@ function isUuid(value: unknown): value is string {
 }
 
 function isDedicatedSecret(secret: unknown): secret is string {
-  if (typeof secret !== "string" || Buffer.byteLength(secret, "utf8") < 32 || secret.trim() !== secret) return false;
+  if (
+    typeof secret !== "string" ||
+    Buffer.byteLength(secret, "utf8") < 32 ||
+    secret.trim() !== secret ||
+    secret.toLowerCase().startsWith("replace-with-")
+  ) return false;
   if (secret.startsWith("sb_secret_") || secret.startsWith("sb_publishable_")) return false;
   const tokenPayload = secret.split(".")[1];
   if (tokenPayload) {

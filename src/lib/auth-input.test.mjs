@@ -89,6 +89,7 @@ test("HMAC recovery marker is bound to sub, session_id, and expiry without AMR",
   assert.equal(verifyRecoveryMarker(expired, recoverySecret, recoveryContext), null);
   assert.throws(() => createRecoveryMarker(recoveryContext, "sb_secret_not-an-app-secret"));
   assert.throws(() => createRecoveryMarker(recoveryContext, "sb_publishable_not-an-app-secret"));
+  assert.throws(() => createRecoveryMarker(recoveryContext, "replace-with-a-dedicated-random-secret-of-at-least-32-bytes"));
   const jwtPayload = Buffer.from(JSON.stringify({ role: "service_role" })).toString("base64url");
   assert.throws(() => createRecoveryMarker(recoveryContext, `a.${jwtPayload}.c`));
 });
