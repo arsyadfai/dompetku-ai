@@ -2,48 +2,134 @@ import { isDemoOnly, demoResponse, demoWriteBlocked } from "@/lib/deployment-mod
 import { demoTransactionPayload } from "@/lib/demo-data";
 import { validTransaction } from "@/lib/validation";
 import { assertTransactionWriteIsSafe, FinancialPrecisionError, getTransactionReadPayload } from "@/lib/financial-precision";
+import {
+  createOwnedTransaction,
+  deleteOwnedTransaction,
+  listOwnedTransactions,
+  transactionReadPayload,
+  updateOwnedTransaction,
+} from "@/lib/supabase/financial-data";
+import { financialErrorResponse, privateJson, resolveFinancialBackend } from "@/lib/supabase/financial-request";
+
 export async function GET() {
   if (isDemoOnly()) return demoResponse(demoTransactionPayload());
-  const { db } = await import("@/lib/db");
-  try { return Response.json(getTransactionReadPayload(db)); }
-  catch (error) {
-    if (error instanceof FinancialPrecisionError) return Response.json({ error: error.message }, { status: 422 });
-    throw error;
+  const backend = await resolveFinancialBackend();
+  if (backend.kind === "unavailable") return backend.response;
+  if (backend.kind === "supabase") {
+    try {
+      const transactions = await listOwnedTransactions(backend.session.client, backend.session.userId);
+      return privateJson(transactionReadPayload(transactions));
+    } catch (error) {
+      return financialErrorResponse(error, "Transaksi belum dapat dimuat.");
+    }
+  }
+
+  try {
+    const { db } = await import("@/lib/db");
+    return privateJson(getTransactionReadPayload(db));
+  } catch (error) {
+    if (error instanceof FinancialPrecisionError) return privateJson({ error: error.message }, 422);
+    return privateJson({ error: "Transaksi belum dapat dimuat." }, 500);
   }
 }
+
 export async function POST(request: Request) {
   if (isDemoOnly()) return demoWriteBlocked();
-  const { db } = await import("@/lib/db");
+  const backend = await resolveFinancialBackend();
+  if (backend.kind === "unavailable") return backend.response;
+
   let body: Record<string, unknown>;
-  try { body = await request.json(); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400 }); }
-  if (!validTransaction(body)) return Response.json({ error: "Periksa kembali data transaksi dan pastikan tanggal tidak melewati hari ini." }, { status: 400 });
-  try { assertTransactionWriteIsSafe(db, { type: body.type as "income" | "expense", amount: body.amount as number }); }
-  catch (error) {
-    if (error instanceof FinancialPrecisionError) return Response.json({ error: error.message }, { status: 422 });
-    throw error;
+  try { body = await request.json() as Record<string, unknown>; }
+  catch { return privateJson({ error: "Invalid JSON" }, 400); }
+  if (!body || typeof body !== "object" || Array.isArray(body) || !validTransaction(body)) {
+    return privateJson({ error: "Periksa kembali data transaksi dan pastikan tanggal tidak melewati hari ini." }, 400);
   }
-  const result = db.prepare("INSERT INTO transactions(type,amount,category,description,date) VALUES(?,?,?,?,?)").run(body.type, body.amount, body.category, (body.description as string).trim(), body.date);
-  return Response.json({ id: Number(result.lastInsertRowid) }, { status: 201 });
+
+  const input = {
+    type: body.type as "income" | "expense",
+    amount: body.amount as number,
+    category: body.category as string,
+    description: (body.description as string).trim(),
+    date: body.date as string,
+  };
+  if (backend.kind === "supabase") {
+    try {
+      return privateJson(await createOwnedTransaction(backend.session.client, input), 201);
+    } catch (error) {
+      return financialErrorResponse(error, "Transaksi tidak dapat disimpan.");
+    }
+  }
+
+  try {
+    const { db } = await import("@/lib/db");
+    assertTransactionWriteIsSafe(db, input);
+    const result = db.prepare("INSERT INTO transactions(type,amount,category,description,date) VALUES(?,?,?,?,?)")
+      .run(input.type, input.amount, input.category, input.description, input.date);
+    return privateJson({ id: Number(result.lastInsertRowid) }, 201);
+  } catch (error) {
+    if (error instanceof FinancialPrecisionError) return privateJson({ error: error.message }, 422);
+    return privateJson({ error: "Transaksi tidak dapat disimpan." }, 500);
+  }
 }
+
 export async function PUT(request: Request) {
   if (isDemoOnly()) return demoWriteBlocked();
-  const { db } = await import("@/lib/db");
+  const backend = await resolveFinancialBackend();
+  if (backend.kind === "unavailable") return backend.response;
+
   let body: Record<string, unknown>;
-  try { body = await request.json(); } catch { return Response.json({ error: "Invalid JSON" }, { status: 400 }); }
-  if (!Number.isInteger(body.id) || !validTransaction(body)) return Response.json({ error: "Periksa kembali data transaksi dan pastikan tanggal tidak melewati hari ini." }, { status: 400 });
-  try { assertTransactionWriteIsSafe(db, { type: body.type as "income" | "expense", amount: body.amount as number }, body.id as number); }
-  catch (error) {
-    if (error instanceof FinancialPrecisionError) return Response.json({ error: error.message }, { status: 422 });
-    throw error;
+  try { body = await request.json() as Record<string, unknown>; }
+  catch { return privateJson({ error: "Invalid JSON" }, 400); }
+  if (!body || typeof body !== "object" || Array.isArray(body) || !Number.isSafeInteger(body.id) || !validTransaction(body)) {
+    return privateJson({ error: "Periksa kembali data transaksi dan pastikan tanggal tidak melewati hari ini." }, 400);
   }
-  const result = db.prepare("UPDATE transactions SET type=?,amount=?,category=?,description=?,date=? WHERE id=?").run(body.type, body.amount, body.category, (body.description as string).trim(), body.date, body.id);
-  return result.changes ? Response.json({ ok: true }) : Response.json({ error: "Transaksi tidak ditemukan." }, { status: 404 });
+  const id = body.id as number;
+  const input = {
+    type: body.type as "income" | "expense",
+    amount: body.amount as number,
+    category: body.category as string,
+    description: (body.description as string).trim(),
+    date: body.date as string,
+  };
+
+  if (backend.kind === "supabase") {
+    try {
+      const updated = await updateOwnedTransaction(backend.session.client, backend.session.userId, id, input);
+      return updated ? privateJson({ ok: true }) : privateJson({ error: "Transaksi tidak ditemukan." }, 404);
+    } catch (error) {
+      return financialErrorResponse(error, "Transaksi tidak dapat diperbarui.");
+    }
+  }
+
+  try {
+    const { db } = await import("@/lib/db");
+    assertTransactionWriteIsSafe(db, input, id);
+    const result = db.prepare("UPDATE transactions SET type=?,amount=?,category=?,description=?,date=? WHERE id=?")
+      .run(input.type, input.amount, input.category, input.description, input.date, id);
+    return result.changes ? privateJson({ ok: true }) : privateJson({ error: "Transaksi tidak ditemukan." }, 404);
+  } catch (error) {
+    if (error instanceof FinancialPrecisionError) return privateJson({ error: error.message }, 422);
+    return privateJson({ error: "Transaksi tidak dapat diperbarui." }, 500);
+  }
 }
+
 export async function DELETE(request: Request) {
   if (isDemoOnly()) return demoWriteBlocked();
-  const { db } = await import("@/lib/db");
+  const backend = await resolveFinancialBackend();
+  if (backend.kind === "unavailable") return backend.response;
+
   const id = Number(new URL(request.url).searchParams.get("id"));
-  if (!Number.isSafeInteger(id) || id < 1) return Response.json({ error: "ID tidak valid." }, { status: 400 });
+  if (!Number.isSafeInteger(id) || id < 1) return privateJson({ error: "ID tidak valid." }, 400);
+  if (backend.kind === "supabase") {
+    try {
+      const deleted = await deleteOwnedTransaction(backend.session.client, backend.session.userId, id);
+      return deleted ? privateJson({ ok: true }) : privateJson({ error: "Transaksi tidak ditemukan." }, 404);
+    } catch (error) {
+      return financialErrorResponse(error, "Transaksi tidak dapat dihapus.");
+    }
+  }
+
+  const { db } = await import("@/lib/db");
   const result = db.prepare("DELETE FROM transactions WHERE id=?").run(id);
-  return result.changes ? Response.json({ ok: true }) : Response.json({ error: "Transaksi tidak ditemukan." }, { status: 404 });
+  return result.changes ? privateJson({ ok: true }) : privateJson({ error: "Transaksi tidak ditemukan." }, 404);
 }

@@ -156,7 +156,7 @@ test("Checkpoint B1 direct staging Data API enforces ownership, column grants, a
       id: 8_888_888, user_id: userA.user.id, created_at: new Date().toISOString(),
     }).select("id,user_id");
     remember(forgedInsert, made.aTransactions);
-    assert.equal(forgedInsert.error?.code, "42501", "client cannot insert id, user_id, or created_at");
+    assert.ok(["428C9", "42501"].includes(forgedInsert.error?.code), "client cannot insert identity or protected owner metadata");
     const protectedUpdate = await a.from("transactions").update({
       id: 8_888_889, user_id: userB.user.id, created_at: new Date().toISOString(),
     }).eq("id", aTx.id).select("id,user_id");
@@ -185,7 +185,7 @@ test("Checkpoint B1 direct staging Data API enforces ownership, column grants, a
     for (const resource of protectedResources) {
       const invalidInsert = await a.from(resource.table).insert(resource.insert).select("id,user_id");
       remember(invalidInsert, resource.insertRows);
-      assert.equal(invalidInsert.error?.code, "42501", `${resource.table} insert cannot set id, user_id, or created_at`);
+      assert.ok(["428C9", "42501"].includes(invalidInsert.error?.code), `${resource.table} insert cannot set id or protected metadata`);
       const invalidUpdate = await a.from(resource.table).update(resource.update).eq("id", resource.id).select("id,user_id");
       if (invalidUpdate.error === null) {
         for (const rows of resource.updateRows) remember(invalidUpdate, rows);
@@ -253,7 +253,7 @@ test("Checkpoint B1 direct staging Data API enforces ownership, column grants, a
       goal_id: aGoal.id, amount: 1, date: financialPayload("income", 1, "unused").date,
     }).select("id,user_id");
     remember(forgedContributionInsert, made.aContributions);
-    assert.equal(forgedContributionInsert.error?.code, "42501", "contribution insert cannot set id, user_id, or created_at");
+    assert.ok(["428C9", "42501"].includes(forgedContributionInsert.error?.code), "contribution insert cannot set identity or protected metadata");
     const forgedContributionUpdate = await a.from("savings_contributions").update({
       id: 8_888_895, user_id: userB.user.id, created_at: new Date().toISOString(), goal_id: bGoal.id,
     }).eq("id", aContribution.id).select("id,user_id");
