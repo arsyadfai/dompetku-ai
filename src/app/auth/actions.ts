@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuthPoCUnavailableReason, getAuthSiteUrl } from "@/lib/supabase/config";
-import { parseCredentials, parseEmail } from "@/lib/supabase/auth-input";
+import { validNewPassword, parseCredentials, parseEmail } from "@/lib/supabase/auth-input";
 import { completeRecoveryWithMarker, getVerifiedRecoveryContext, RECOVERY_MARKER_COOKIE, RECOVERY_MARKER_SECRET_ENV } from "@/lib/supabase/recovery-marker";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -22,7 +22,7 @@ export async function signUpWithEmail(formData: FormData): Promise<AuthActionRes
   const unavailable = unavailableAuthResult();
   if (unavailable) return unavailable;
   const credentials = parseCredentials(formData);
-  if (!credentials) return { ok: false, message: "Periksa kembali email dan kata sandi." };
+  if (!credentials || !validNewPassword(credentials.password, formData.get("confirm"))) return { ok: false, message: "Periksa kembali email dan kata sandi." };
 
   const supabase = await createServerSupabaseClient();
   const redirectTo = `${getAuthSiteUrl()}/auth/confirm?next=%2F`;
@@ -30,7 +30,7 @@ export async function signUpWithEmail(formData: FormData): Promise<AuthActionRes
     ...credentials,
     options: { emailRedirectTo: redirectTo },
   });
-  if (error) return { ok: false, message: "Pendaftaran belum dapat diproses. Periksa konfigurasi email Auth." };
+  if (error) return { ok: false, message: "Pendaftaran belum dapat diproses. Coba lagi nanti." };
   return { ok: true, message: "Jika pendaftaran diterima, periksa email untuk verifikasi." };
 }
 
@@ -42,6 +42,8 @@ export async function signInWithEmail(formData: FormData): Promise<AuthActionRes
 
   const supabase = await createServerSupabaseClient();
   const { error } = await supabase.auth.signInWithPassword(credentials);
+  if (error?.code === "email_not_confirmed") return { ok: false, message: "Email belum diverifikasi. Periksa kotak masukmu." };
+  if (error && (!error.status || error.status >= 500 || error.status === 429)) return { ok: false, message: "Belum bisa masuk. Periksa koneksi dan coba lagi nanti." };
   if (error) return { ok: false, message: "Email atau kata sandi tidak valid." };
   return { ok: true, message: "Sesi berhasil dibuat." };
 }
@@ -63,8 +65,8 @@ export async function completePasswordRecovery(formData: FormData): Promise<Auth
   const unavailable = unavailableAuthResult();
   if (unavailable) return unavailable;
   const passwordValue = formData.get("password");
-  if (typeof passwordValue !== "string" || passwordValue.length < 8 || passwordValue.length > 128) {
-    return { ok: false, message: "Kata sandi baru harus berisi 8–128 karakter." };
+  if (!validNewPassword(passwordValue, formData.get("confirm"))) {
+    return { ok: false, message: "Lengkapi ketentuan sandi dan konfirmasi." };
   }
 
   const cookieStore = await cookies();
@@ -138,5 +140,5 @@ export async function signOut(): Promise<AuthActionResult> {
   } catch {
     return { ok: false, message: "Keluar belum berhasil. Sesi mungkin masih aktif; silakan coba lagi." };
   }
-  redirect("/");
+  redirect("/login?logout=1");
 }

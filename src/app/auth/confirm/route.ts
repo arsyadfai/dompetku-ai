@@ -69,17 +69,17 @@ export async function GET(request: NextRequest) {
   const type = request.nextUrl.searchParams.get("type");
   const next = safeInternalPath(request.nextUrl.searchParams.get("next"));
   if (!tokenHash || (type !== "signup" && type !== "email" && type !== "recovery")) {
-    return NextResponse.json({ error: "Tautan verifikasi tidak valid atau kedaluwarsa." }, { status: 400, headers: noStoreHeaders });
+    return NextResponse.redirect(getAuthSiteUrl() + "/login?invalid=1", { headers: noStoreHeaders });
   }
 
   const supabase = await createServerSupabaseClient();
-  const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
+  const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
   if (error) {
-    return NextResponse.json({ error: "Tautan verifikasi tidak valid atau kedaluwarsa." }, { status: 400, headers: noStoreHeaders });
+    return NextResponse.redirect(getAuthSiteUrl() + "/login?invalid=1", { headers: noStoreHeaders });
   }
 
   const siteUrl = getAuthSiteUrl();
-  let redirectPath = next;
+  let redirectPath = "/login?verified=1";
   let recoveryMarker: string | null = null;
   if (type === "recovery") {
     const recoverySecret = process.env[RECOVERY_MARKER_SECRET_ENV] ?? "";
@@ -118,6 +118,12 @@ export async function GET(request: NextRequest) {
 
   const response = NextResponse.redirect(`${siteUrl}${redirectPath}`);
   for (const [name, value] of Object.entries(noStoreHeaders)) response.headers.set(name, value);
+  if (type !== "recovery" && data.user) {
+    response.cookies.set("pundira_verified", data.user.id, {
+      httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/login", maxAge: 60,
+    });
+    response.cookies.set("pundira_next", next, { httpOnly: true, path: "/login", maxAge: 60 });
+  }
   if (recoveryMarker) {
     response.cookies.set(RECOVERY_MARKER_COOKIE, recoveryMarker, {
       httpOnly: true,

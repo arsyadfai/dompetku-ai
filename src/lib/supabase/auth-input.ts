@@ -35,3 +35,18 @@ export function safeInternalPath(value: string | null, fallback = "/"): string {
     return fallback;
   }
 }
+
+export function passwordChecks(password: string, confirmation: unknown) {
+  return [
+    { label: "8–128 karakter", met: password.length >= 8 && password.length <= 128 },
+    { label: "Satu huruf besar (A–Z)", met: /[A-Z]/.test(password) },
+    { label: "Satu huruf kecil (a–z)", met: /[a-z]/.test(password) },
+    { label: "Satu angka (0–9)", met: /[0-9]/.test(password) },
+    { label: "Satu simbol (!@#$ dan lainnya)", met: /[\p{P}\p{S}]/u.test(password) },
+    { label: "Konfirmasi kata sandi cocok", met: password !== "" && confirmation === password },
+  ];
+}
+
+export function validNewPassword(password: unknown, confirmation: unknown): password is string {
+  return typeof password === "string" && passwordChecks(password, confirmation).every(rule => rule.met);
+}
