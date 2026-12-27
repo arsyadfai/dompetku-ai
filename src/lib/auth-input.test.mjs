@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { getAuthPoCUnavailableReason, getAuthSiteUrl, getSupabasePublicConfig, isAuthPoCEnabled } from "./supabase/config.ts";
 import { parseCredentials, parseEmail, safeInternalPath } from "./supabase/auth-input.ts";
 import { forwardSupabaseHeaders } from "./supabase/proxy-headers.ts";
@@ -190,6 +191,24 @@ test("RPC consume metadata is restricted to an active user session and one use",
   };
   assert.equal(await consume(verified), true);
   assert.equal(await consume(verified), false);
+});
+
+test("staging callback initializes SSR and verifies identity before recovery marker validation", () => {
+  const source = readFileSync(new URL("../../scripts/qa-auth-staging.mjs", import.meta.url), "utf8");
+  const start = source.indexOf("async function verifyGeneratedLink(");
+  const end = source.indexOf("async function makeLink(", start);
+  assert.ok(start >= 0 && end > start, "verifyGeneratedLink should remain a named QA helper");
+  const verifyFunction = source.slice(start, end);
+  const clientInitialization = verifyFunction.indexOf("const ssrClient = createSsrClient(");
+  const claimsCheck = verifyFunction.indexOf("const claimsResult = await ssrClient.auth.getClaims();");
+  const userCheck = verifyFunction.indexOf("const userResult = await ssrClient.auth.getUser();");
+  const identityValidation = verifyFunction.indexOf("ensure(claimsMatch && userMatch,");
+  const recoveryMarkerValidation = verifyFunction.indexOf("if (type === \"recovery\") {");
+  assert.ok(clientInitialization >= 0);
+  assert.ok(clientInitialization < claimsCheck);
+  assert.ok(claimsCheck < userCheck);
+  assert.ok(userCheck < identityValidation);
+  assert.ok(identityValidation < recoveryMarkerValidation);
 });
 
 test("Supabase cache headers are forwarded to the final proxy response", () => {

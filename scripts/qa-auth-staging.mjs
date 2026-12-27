@@ -219,6 +219,14 @@ async function verifyGeneratedLink({ baseUrl, supabaseUrl, publishableKey, recov
     ensure(chunkNumbers.every((number, index) => number === index), "Supabase session cookie chunks are not contiguous from zero.");
   }
 
+  const ssrClient = createSsrClient(supabaseUrl, publishableKey, jar);
+  const claimsResult = await ssrClient.auth.getClaims();
+  const userResult = await ssrClient.auth.getUser();
+  const claimsMatch = !claimsResult.error && claimsResult.data?.claims?.sub === expectedUserId;
+  const userMatch = !userResult.error && userResult.data.user?.id === expectedUserId;
+  console.log(`SSR verification: claims=${claimsResult.error ? `error:${claimsResult.error.code ?? claimsResult.error.status ?? "unknown"}` : "ok"}; claimsSubjectMatches=${claimsMatch}; getUser=${userResult.error ? `error:${userResult.error.code ?? userResult.error.status ?? "unknown"}` : "ok"}; userMatches=${userMatch}.`);
+  ensure(claimsMatch && userMatch, "SSR client could not verify the callback session cookie with getClaims and getUser.");
+
   const recoveryMarker = jar.get(RECOVERY_MARKER_COOKIE) ?? null;
   const context = getVerifiedRecoveryContext(claimsResult.data?.claims, expectedUserId);
   if (type === "recovery") {
@@ -234,13 +242,6 @@ async function verifyGeneratedLink({ baseUrl, supabaseUrl, publishableKey, recov
     ensure(!recoveryMarker, "Signup/email callback must not issue a recovery marker.");
   }
 
-  const ssrClient = createSsrClient(supabaseUrl, publishableKey, jar);
-  const claimsResult = await ssrClient.auth.getClaims();
-  const userResult = await ssrClient.auth.getUser();
-  const claimsMatch = !claimsResult.error && claimsResult.data?.claims?.sub === expectedUserId;
-  const userMatch = !userResult.error && userResult.data.user?.id === expectedUserId;
-  console.log(`SSR verification: claims=${claimsResult.error ? `error:${claimsResult.error.code ?? claimsResult.error.status ?? "unknown"}` : "ok"}; claimsSubjectMatches=${claimsMatch}; getUser=${userResult.error ? `error:${userResult.error.code ?? userResult.error.status ?? "unknown"}` : "ok"}; userMatches=${userMatch}.`);
-  ensure(claimsMatch && userMatch, "SSR client could not verify the callback session cookie with getClaims and getUser.");
   return { client: ssrClient, jar, recoveryMarker, context, claims: claimsResult.data.claims };
 }
 
