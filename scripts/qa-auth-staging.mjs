@@ -586,7 +586,7 @@ async function main() {
       SUPABASE_RLS_TEST_USER_A_REFRESH_TOKEN: tokensA.refreshToken,
     };
     console.log("PASS generated signup links through Next callback: SSR Set-Cookie, no-store, verified claims.");
-    console.log("PASS generated recovery link through Next callback: recovery AMR, verified user, password update, logout.");
+    console.log("PASS generated recovery link through Next callback: HMAC recovery marker, verified user, password update, logout.");
     console.log("NOTE admin.generateLink callbacks do not send email; SMTP delivery was not tested.");
     await runRlsTests(tokens);
   } finally {
