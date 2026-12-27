@@ -15,6 +15,16 @@ test("Registration and reset require every visible rule, including exact confirm
   assert.equal(validNewPassword(null, null), false);
 });
 
+test("Checklist and server accept exactly the Supabase ASCII symbols as the symbol requirement", () => {
+  const symbols = [...Array(128).keys()].map(code => String.fromCharCode(code));
+  for (const char of [...symbols, "€", "—", "。", "🔑", "！", "é"]) {
+    const password = "Abcdef12" + char;
+    const expected = /^[!-\/:-@\[-`{-~]$/.test(char);
+    assert.equal(passwordChecks(password, password).every(rule => rule.met), expected);
+    assert.equal(validNewPassword(password, password), expected);
+  }
+});
+
 test("Existing users can still sign in without a symbol or confirmation", () => {
   const data = new FormData();
   data.set("email", "member@example.invalid");

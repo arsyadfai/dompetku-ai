@@ -259,9 +259,9 @@ async function verifyGeneratedLink({ baseUrl, supabaseUrl, publishableKey, recov
   const location = response.headers.get("location");
   ensure(location, "Auth callback did not return a redirect location.");
   const redirectUrl = new URL(location);
-  const expectedRedirect = new URL(nextPath, baseUrl);
+  const expectedRedirect = new URL(type === "signup" ? "/login?verified=1" : nextPath, baseUrl);
   console.log(`Auth callback redirect host=${redirectUrl.host}; path=${redirectUrl.pathname}; expectedHost=${expectedRedirect.host}; expectedPath=${expectedRedirect.pathname}.`);
-  ensure(redirectUrl.origin === expectedRedirect.origin && redirectUrl.pathname === expectedRedirect.pathname, "Auth callback redirected to an unexpected origin or path.");
+  ensure(redirectUrl.href === expectedRedirect.href, "Auth callback redirected to an unexpected URL.");
 
   const { jar, setCookieLines, cookieDetails } = cookieJarFromResponse(response);
   for (const cookie of cookieDetails) {

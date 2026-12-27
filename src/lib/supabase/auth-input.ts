@@ -36,13 +36,16 @@ export function safeInternalPath(value: string | null, fallback = "/"): string {
   }
 }
 
+// https://supabase.com/docs/guides/auth/password-security
+const passwordSymbols = "!@#$%^&*()_+-=[]{};'\\:\"|<>?,./`~";
+
 export function passwordChecks(password: string, confirmation: unknown) {
   return [
     { label: "8–128 karakter", met: password.length >= 8 && password.length <= 128 },
     { label: "Satu huruf besar (A–Z)", met: /[A-Z]/.test(password) },
     { label: "Satu huruf kecil (a–z)", met: /[a-z]/.test(password) },
     { label: "Satu angka (0–9)", met: /[0-9]/.test(password) },
-    { label: "Satu simbol (!@#$ dan lainnya)", met: /[\p{P}\p{S}]/u.test(password) },
+    { label: "Satu simbol ASCII, misalnya !, @, #, atau $", met: Array.from(password).some(char => passwordSymbols.includes(char)) },
     { label: "Konfirmasi kata sandi cocok", met: password !== "" && confirmation === password },
   ];
 }
