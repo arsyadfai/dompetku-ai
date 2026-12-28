@@ -26,7 +26,7 @@ test("three local findings and two selected tips use only locally attached evide
  const raw=createLocalFinancialReport([{type:"income",amount:912345,category:"Gaji"},{type:"expense",amount:43210,category:"Privat 123"}]);
  const goals={count:1,completed:0};
  const report=enrichLocalReport(raw,2,goals,{month:"2026-12",count:1,over:0,highest:{category:"Privat 123",used:43210,limit:50000}});
- assert.equal(report.findings.length,3);assert.equal(report.recommendations.length,0);
+ assert.equal(report.findings.length,3);assert.equal(report.recommendations.length,2);assert.match(report.summary,/surplus/);assert.equal(isFinancialReport(report,"local"),true);
  const hybrid=applyGuidance(report,valid,goals);
  assert.equal(hybrid.recommendations.length,2);assert.deepEqual(hybrid.financialOverview,raw.financialOverview);assert.equal(isFinancialReport(hybrid,"local"),true);assert.equal(hybrid.limitations.some(t=>t.includes("bukan nasihat")),true);
 });
