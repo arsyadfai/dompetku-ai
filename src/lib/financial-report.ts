@@ -19,6 +19,7 @@ export type FinancialRecommendation = {
   title: string;
   explanation: string;
   reason: string;
+  guidance?: string;
   evidence: ReportEvidence[];
 };
 
@@ -176,7 +177,7 @@ export function isFinancialReport(value: unknown, source: "local" | "gemini" = "
     Array.isArray(value.findings) && value.findings.length <= MAX_FINDINGS &&
     value.findings.every(item => isRecord(item) && text(item.title, 90) && text(item.explanation, 320) && evidence(item)) &&
     Array.isArray(value.recommendations) && value.recommendations.length <= MAX_RECOMMENDATIONS &&
-    value.recommendations.every(item => isRecord(item) && text(item.title, 90) && text(item.explanation, 320) && text(item.reason, 240) && evidence(item)) &&
+    value.recommendations.every(item => isRecord(item) && text(item.title, 90) && text(item.explanation, 320) && text(item.reason, 240) && (item.guidance===undefined || isReportText(item.guidance,320)) && evidence(item)) &&
     Array.isArray(value.limitations) && value.limitations.length >= 1 && value.limitations.length <= 3 &&
     value.limitations.every(item => text(item, 220));
 }
@@ -204,7 +205,7 @@ export function createLocalFinancialReport(transactions: LocalTransaction[]): Fi
     financialOverview: { income, expense, balance },
     findings: largest ? [{
       title: "Kategori pengeluaran terbesar",
-      explanation: `${largest[0]} menjadi kategori dengan total pengeluaran tertinggi pada catatan yang tersedia.`,
+      explanation: `Pengeluaran terbesarmu ada di kategori ${largest[0]}.`,
       evidence: [{ label: `Pengeluaran · ${largest[0]}`, value: rupiah(largest[1]) }],
     }] : [],
     recommendations: [],

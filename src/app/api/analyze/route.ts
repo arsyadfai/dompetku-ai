@@ -46,7 +46,8 @@ export async function POST(request: Request) {
     const periodTransactions = transactions.filter((transaction) => transaction.date >= period.startDate && transaction.date <= period.endDate);
     // All account-specific evidence is calculated locally. Gemini receives only a fixed generic prompt.
     const baseReport = createLocalFinancialReport(periodTransactions);
-    const goalSummary={count:goals.length,completed:goals.filter(g=>g.status==="achieved").length};
+    const priorityGoal=goals.filter(g=>g.status!=="achieved"&&g.saved<g.targetAmount).sort((a,b)=>Number(b.status==="late")-Number(a.status==="late")||a.targetDate.localeCompare(b.targetDate))[0];
+    const goalSummary={count:goals.length,completed:goals.filter(g=>g.status==="achieved").length,priority:priorityGoal};
     // Budget snapshot is for the last month in the selected period only, clearly labelled.
     const month=period.endDate.slice(0,7);
     const budgets=backend.kind==="supabase"?await listOwnedBudgets(backend.session.client,backend.session.userId,month):[];
@@ -54,7 +55,7 @@ export async function POST(request: Request) {
     for(const t of periodTransactions)if(t.type==="expense"&&t.date.startsWith(month))spentByCategory.set(t.category,(spentByCategory.get(t.category)??0)+t.amount);
     const budgetUsage=budgets.map(b=>({category:b.category,limit:b.amount,used:spentByCategory.get(b.category)??0}));
     const highest=budgetUsage.sort((a,b)=>b.used/b.limit-a.used/a.limit)[0];
-    const report=enrichLocalReport(baseReport,context.transactionCount,goalSummary,{month,count:budgets.length,over:budgetUsage.filter(b=>b.used>b.limit).length,highest});
+    const report=enrichLocalReport(baseReport,context.transactionCount,goalSummary,{month,count:budgets.length,over:budgetUsage.filter(b=>b.used>b.limit).length,highest},context.expenseByCategory[0]);
     if (context.transactionCount === 0 && report.findings.length !== 0) {
       return privateJson({ error: "Analisis periode kosong tidak konsisten." }, 500);
     }

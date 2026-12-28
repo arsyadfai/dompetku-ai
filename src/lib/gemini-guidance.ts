@@ -1,5 +1,5 @@
 import type { FinancialReport } from "./financial-report.ts";
-import { localRecommendations, type GoalSummary } from "./financial-insights.ts";
+import { type GoalSummary } from "./financial-insights.ts";
 export { enrichLocalReport } from "./financial-insights.ts";
 import { isDemoOnly } from "./deployment-mode.ts";
 
@@ -70,9 +70,10 @@ export function applyGuidance(report:FinancialReport,tips:Tips,goals:GoalSummary
   const {expense,balance}=report.financialOverview;
   const primary:Scenario=balance>0?"surplus":balance<0?"deficit":"balanced";
   const secondary:Scenario=expense>0?"spending":goals.count>0?"saving":"recording";
-  const local=localRecommendations(report,goals);
+  const local=report.recommendations;
+  if(local.length!==2)return report;
   return {...report,recommendations:[
-    {...local[0],...tips[primary]},
-    {...local[1],...tips[secondary]}
+    {...local[0],guidance:tips[primary].explanation},
+    {...local[1],guidance:tips[secondary].explanation}
   ],limitations:["Temuan, nominal, dan alasan saran dihitung secara lokal. Gemini hanya menyusun saran umum; tidak menerima data keuangan atau akun.","Ini bukan nasihat keuangan resmi."]};
 }

@@ -25,8 +25,27 @@ test("bad output and provider failure do not break local analysis or retry in a 
 test("three local findings and two selected tips use only locally attached evidence",()=>{
  const raw=createLocalFinancialReport([{type:"income",amount:912345,category:"Gaji"},{type:"expense",amount:43210,category:"Privat 123"}]);
  const goals={count:1,completed:0};
- const report=enrichLocalReport(raw,2,goals,{month:"2026-12",count:1,over:0,highest:{category:"Privat 123",used:43210,limit:50000}});
- assert.equal(report.findings.length,3);assert.equal(report.recommendations.length,2);assert.match(report.summary,/surplus/);assert.equal(isFinancialReport(report,"local"),true);
+ const report=enrichLocalReport(raw,2,goals,{month:"2026-12",count:1,over:0,highest:{category:"Privat 123",used:43210,limit:50000}},{category:"Privat 123",amount:43210});
+ assert.equal(report.findings.length,3);assert.equal(report.recommendations.length,2);assert.match(report.summary,/uang masuk lebih banyak/i);assert.equal(isFinancialReport(report,"local"),true);
  const hybrid=applyGuidance(report,valid,goals);
- assert.equal(hybrid.recommendations.length,2);assert.deepEqual(hybrid.financialOverview,raw.financialOverview);assert.equal(isFinancialReport(hybrid,"local"),true);assert.equal(hybrid.limitations.some(t=>t.includes("bukan nasihat")),true);
+ assert.equal(hybrid.recommendations.length,2);assert.equal(hybrid.recommendations[0].title,report.recommendations[0].title);assert.equal(hybrid.recommendations[0].explanation,report.recommendations[0].explanation);assert.ok(hybrid.recommendations[0].guidance);assert.deepEqual(hybrid.financialOverview,raw.financialOverview);assert.equal(isFinancialReport(hybrid,"local"),true);assert.equal(hybrid.limitations.some(t=>t.includes("bukan nasihat")),true);
+});
+
+test("actual over-budget and savings amounts drive recommendations, not Gemini generic copy",()=>{
+ const rows=[{type:"income",amount:800000,category:"Gaji"},{type:"expense",amount:900000,category:"Tagihan"}];
+ const goals={count:1,completed:0,priority:{name:"Dana darurat",saved:250000,targetAmount:1000000,status:"running"}};
+ const raw=createLocalFinancialReport(rows);
+ const report=enrichLocalReport(raw,2,goals,{month:"2026-12",count:1,over:1,highest:{category:"Tagihan",used:900000,limit:600000}},{category:"Tagihan",amount:900000});
+ assert.match(report.recommendations[0].explanation,/100\.000/);
+ assert.match(report.recommendations[1].explanation,/Tagihan/);
+ assert.match(report.recommendations[1].explanation,/300\.000/);
+ assert.match(report.findings[2].explanation,/750\.000/);
+ assert.equal(isFinancialReport(report,"local"),true);
+ const hybrid=applyGuidance(report,valid,goals);
+ assert.equal(hybrid.recommendations[1].explanation,report.recommendations[1].explanation);
+ assert.equal(isFinancialReport({...hybrid,recommendations:[{...hybrid.recommendations[0],guidance:"Beli saham 50 persen"}]},"local"),false);
+ const positive=enrichLocalReport(createLocalFinancialReport([{type:"income",amount:1500000,category:"Gaji"}]),1,goals);
+ assert.match(positive.recommendations[0].explanation,/Dana darurat/);
+ assert.match(positive.recommendations[0].explanation,/750\.000/);
+ assert.equal(isFinancialReport(positive,"local"),true);
 });
