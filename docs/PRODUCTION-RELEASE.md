@@ -51,3 +51,9 @@ Vercel `VERCEL=1` dan `VERCEL_ENV=production` harus disediakan platform.
   secret key dan HMAC tidak berada di browser bundle, backup/restore dan monitoring.
 - [ ] Launch setelah semua gate lulus. Promo memakai akun fiktif dan menyebut
   fungsi yang telah tersedia; tidak mengklaim aplikasi terhubung bank atau bebas risiko.
+
+## Domain dan SEO
+- Canonical production: https://pundira.arcapada.my.id (DNS pending).
+- Demo terpisah: https://demo-pundira.arcapada.my.id (DNS pending); domain utama arcapada.my.id tidak diubah.
+- Default noindex untuk semua halaman. Hanya landing production valid bisa index setelah PUNDIRA_PUBLIC_INDEXING=true; sitemap hanya mencantumkan landing. Demo, preview, login, dashboard, auth dan API bukan halaman SEO.
+- Setelah launch sah, verifikasi Google Search Console menggunakan DNS pemilik domain, ajukan sitemap, dan cek canonical.

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { getFinancialDataMode } from "./financial-data-mode.ts";
 import { hostedMutationAllowed } from "./deployment-mode.ts";
+import { publicSeoOrigin } from "./public-seo.ts";
 import { geminiGuidanceEnabled, geminiTipsAvailable } from "./gemini-guidance.ts";
 
 test("financial data stays on SQLite by default and uses Supabase only with an explicit opt-in", () => {
@@ -25,6 +26,9 @@ test("hosted private production is explicit, validated, and never used by previe
     PUNDIRA_RECOVERY_MARKER_SECRET: "a".repeat(64), PUNDIRA_SITE_URL: "https://pundira.example"
   };
   assert.equal(getFinancialDataMode(env), "supabase");
+  assert.equal(publicSeoOrigin(env),null);
+  assert.equal(publicSeoOrigin({...env,PUNDIRA_PUBLIC_INDEXING:"true"}),env.PUNDIRA_SITE_URL);
+  assert.equal(publicSeoOrigin({...env,PUNDIRA_PUBLIC_INDEXING:"true",VERCEL_ENV:"preview"}),null);
   assert.equal(geminiTipsAvailable({...env,NODE_ENV:"production"}),true);
   assert.equal(geminiGuidanceEnabled({...env,NODE_ENV:"production",GEMINI_API_KEY:"test"}),false);
   assert.equal(geminiTipsAvailable({...env,VERCEL_ENV:"preview"}),false);

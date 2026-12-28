@@ -19,6 +19,7 @@ export const metadata: Metadata = {
   title: "Pundira — Keuangan Pribadi",
   description: "Pundira membantu mengelola transaksi, laporan, anggaran, dan insight keuangan pribadi.",
   applicationName: "Pundira",
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
