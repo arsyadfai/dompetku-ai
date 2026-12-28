@@ -66,6 +66,15 @@ function Brand({ mobile = false }) {
   </div>;
 }
 
+function GoogleMark() {
+  return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 18 18">
+    <path fill="#4285F4" d="M17.64 9.205c0-.639-.057-1.252-.164-1.841H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.258h2.909c1.702-1.567 2.683-3.875 2.683-6.614Z"/>
+    <path fill="#34A853" d="M9 18c2.43 0 4.468-.806 5.957-2.181l-2.91-2.258c-.805.54-1.836.859-3.047.859-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A9 9 0 0 0 9 18Z"/>
+    <path fill="#FBBC05" d="M3.964 10.709A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.709V4.959H.957A9 9 0 0 0 0 9c0 1.452.348 2.827.957 4.041l3.007-2.332Z"/>
+    <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.441 1.346l2.582-2.581C13.463.892 11.426 0 9 0A9 9 0 0 0 .957 4.959l3.007 2.332C4.672 5.164 6.656 3.58 9 3.58Z"/>
+  </svg>;
+}
+
 function BackArrow() {
   return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
     stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -85,7 +94,9 @@ export default function Auth({ initial, error = "", loggedOut, next = "/" }: {
 }) {
   const [screen, setScreen] = useState(initial);
   const [message, setMessage] = useState(error);
-  const [pending, setPending] = useState(false);
+  const [emailPending, setPending] = useState(false);
+  const [googlePending, setGooglePending] = useState(false);
+  const pending = emailPending || googlePending;
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [shown, setShown] = useState({ password: false, confirm: false });
@@ -115,6 +126,31 @@ export default function Auth({ initial, error = "", loggedOut, next = "/" }: {
   useEffect(() => {
     if (message) alert.current?.focus();
   }, [message]);
+  useEffect(() => {
+    const resume = () => setGooglePending(false);
+    window.addEventListener("pageshow", resume);
+    return () => window.removeEventListener("pageshow", resume);
+  }, []);
+
+  async function continueWithGoogle() {
+    if (pending) return;
+    setMessage("");
+    setGooglePending(true);
+    try {
+      const response = await fetch("/auth/google", {
+        method: "POST", redirect: "error", signal: AbortSignal.timeout(15000),
+      });
+      const url = response.headers.get("location");
+      if (response.ok && url) {
+        window.location.assign(url);
+        return;
+      }
+      setMessage("Login Google belum tersedia. Coba lagi atau gunakan email.");
+    } catch {
+      setMessage("Tidak dapat terhubung. Periksa koneksi dan coba lagi.");
+    }
+    setGooglePending(false);
+  }
 
   function go(target: Screen) {
     setSwap(register !== (target === "register") && target in actions);
@@ -208,6 +244,14 @@ export default function Auth({ initial, error = "", loggedOut, next = "/" }: {
             {status ? <button className={emailStatus ? "back-button" : "submit"} onClick={() => window.location.replace(screen === "verified" ? next : "/login")}>{emailStatus && <BackArrow/>}{label}</button>
               : <form onSubmit={submit} onInput={() => setMessage("")} aria-busy={pending}>
                 {loggedOut && screen === "login" && !message && <p role="status">Kamu sudah keluar.</p>}
+                {(screen === "login" || register) && <>
+                  <button type="button" className="google-button" disabled={pending}
+                    aria-busy={googlePending} onClick={continueWithGoogle}>
+                    <GoogleMark/>
+                    <span aria-live="polite">{googlePending ? "Menghubungkan ke Google…" : "Lanjutkan dengan Google"}</span>
+                  </button>
+                  <div className="email-divider">atau dengan email</div>
+                </>}
                 <fieldset disabled={pending} className="fields">
                   {screen !== "reset" && <div className="field"><label htmlFor="email">Alamat email</label>
                     <input id="email" name="email" type="email" required maxLength={254} autoComplete="email"
@@ -231,7 +275,7 @@ export default function Auth({ initial, error = "", loggedOut, next = "/" }: {
                     <button type="button" className="linkbtn" onClick={() => go("forgot")}>Lupa kata sandi?</button></div>}
                 </fieldset>
                 <p className="error" role="alert" ref={alert} tabIndex={-1}>{message}</p>
-                <button className="submit" type="submit" disabled={pending || (creating && !valid)}>{pending ? "Memproses…" : label}</button>
+                <button className="submit" type="submit" disabled={pending || (creating && !valid)}>{emailPending ? "Memproses…" : label}</button>
                 {screen !== "login"
                   ? <button type="button" className="back-button" disabled={pending} onClick={() => go(switchTo)}>
                       <BackArrow/>Kembali ke halaman masuk
