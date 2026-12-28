@@ -16,7 +16,7 @@
 .p-hero-texture::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#062b2238,transparent 35%,#062b2200 66%,#031a1588)}
 .p-hero-inner{padding-top:20px;padding-bottom:20px}.p-hero-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .p-motion-toggle{display:inline-flex;align-items:center;min-height:44px;padding:6px 12px;background:transparent;border:1px solid #557f68;color:#dbece0;font-size:11px;font-weight:650;white-space:nowrap}
-.p-hero-brand{font-size:clamp(95px,15.8vw,214px);font-weight:760;letter-spacing:-.074em;line-height:.91;text-align:center;color:#e5f1e5;margin:5px 0 12px;text-shadow:0 7px 0 #84b59922,0 24px 42px #00160f6b;overflow:hidden;pointer-events:none}.p-hero-brand span{color:var(--p-coral);text-shadow:0 10px 32px #d4815877}
+.p-hero-brand{font-size:clamp(95px,15.8vw,214px);font-weight:760;letter-spacing:-.074em;line-height:.91;text-align:center;color:#e5f1e5;margin:5px 0 12px;text-shadow:0 5px 14px #00160f55,0 20px 38px #00160f44;overflow:visible;padding-bottom:.055em;pointer-events:none}.p-hero-brand span{color:var(--p-coral);text-shadow:0 5px 18px #00160f40}
 .p-hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr) minmax(0,.69fr);gap:clamp(18px,3vw,42px);align-items:center;padding:5px 0 22px}
 .p-hero-copy{display:grid;align-content:center;gap:13px;min-width:0;padding:7px 0}.p-hero-copy .p-kicker{font-size:10px;letter-spacing:1.5px}
 .p-hero-copy h1{font-size:clamp(31px,3.5vw,51px);font-weight:690;line-height:1.06;letter-spacing:-.046em;color:#f8f6f1;overflow-wrap:anywhere}.p-hero-copy h1 em{color:var(--p-coral)}

@@ -113,7 +113,7 @@ export default function Auth({ initial, error = "", loggedOut, next = "/dashboar
   const checks = passwordChecks(password, confirm);
   const valid = checks.every(rule => rule.met);
   const coverEyes = passwordFocused || shown.password || shown.confirm;
-  const mode = status ? "success" : coverEyes ? "cover" : message ? "error"
+  const mode = status ? "success" : coverEyes ? "cover" : pending ? "wave" : message ? "error"
     : reaction === "typing" && creating && valid ? "strong" : reaction;
   const [step, title, desc, label] = copy[screen];
 
@@ -276,7 +276,7 @@ export default function Auth({ initial, error = "", loggedOut, next = "/dashboar
                     <button type="button" className="linkbtn" onClick={() => go("forgot")}>Lupa kata sandi?</button></div>}
                 </fieldset>
                 <p className="error" role="alert" ref={alert} tabIndex={-1}>{message}</p>
-                <button className="submit" type="submit" disabled={pending || (creating && !valid)}>{emailPending ? "Memproses…" : label}</button>
+                <button className="submit" type="submit" disabled={pending || (creating && !valid)}>{emailPending ? <><span className="auth-pending-spinner" aria-hidden="true"/> Memproses…</> : label}</button>
                 {screen !== "login"
                   ? <button type="button" className="back-button" disabled={pending} onClick={() => go(switchTo)}>
                       <BackArrow/>Kembali ke halaman masuk

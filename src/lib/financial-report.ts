@@ -154,34 +154,31 @@ export function parseGeminiReportResponse(
   };
 }
 
-export function isFinancialReport(value: unknown): value is FinancialReport {
+export function isFinancialReport(value: unknown, source: "local" | "gemini" = "gemini"): value is FinancialReport {
   if (!isRecord(value) || !isRecord(value.financialOverview)) return false;
-  const overview = value.financialOverview;
-  if (![overview.income, overview.expense, overview.balance].every(Number.isSafeInteger)) return false;
-  if (!Array.isArray(value.findings) || !Array.isArray(value.recommendations) || !Array.isArray(value.limitations)) return false;
+  const { income, expense, balance } = value.financialOverview;
+  if (typeof income !== "number" || typeof expense !== "number" || typeof balance !== "number" ||
+      ![income, expense, balance].every(Number.isSafeInteger) ||
+      income < 0 || expense < 0 || balance !== income - expense) return false;
 
-  const facts = [
-    { id: "report-evidence", label: "Bukti", value: "Tersedia" },
-  ];
-  const normalized = parseModelReport({
-    summary: value.summary,
-    findings: (value.findings as unknown[]).map((item) => isRecord(item)
-      ? { title: item.title, explanation: item.explanation, evidenceIds: ["report-evidence"] }
-      : item),
-    recommendations: (value.recommendations as unknown[]).map((item) => isRecord(item)
-      ? { title: item.title, explanation: item.explanation, reason: item.reason, evidenceIds: ["report-evidence"] }
-      : item),
-    limitations: value.limitations,
-  }, facts);
+  // Local text is assembled from verified transactions (including counts and user category names).
+  // Model-generated prose must still pass the strict no-numeric-claims rule.
+  const text = (v: unknown, max: number): v is string => source === "local"
+    ? typeof v === "string" && v.trim().length > 0 && v.length <= max
+    : isReportText(v, max);
+  const evidence = (item: Record<string, unknown>) => Array.isArray(item.evidence) &&
+    item.evidence.length >= 1 && item.evidence.length <= MAX_EVIDENCE_PER_ITEM &&
+    item.evidence.every(e => isRecord(e) &&
+      typeof e.label === "string" && e.label.trim().length > 0 && e.label.length <= 100 &&
+      typeof e.value === "string" && e.value.trim().length > 0 && e.value.length <= 100);
 
-  if (!normalized) return false;
-  const hasValidEvidence = (items: unknown[]) => items.every((item) => isRecord(item) && Array.isArray(item.evidence) &&
-    item.evidence.length > 0 && item.evidence.length <= MAX_EVIDENCE_PER_ITEM &&
-    item.evidence.every((evidence) => isRecord(evidence) &&
-      typeof evidence.label === "string" && evidence.label.length <= 100 &&
-      typeof evidence.value === "string" && evidence.value.length <= 100));
-
-  return hasValidEvidence(value.findings) && hasValidEvidence(value.recommendations);
+  return text(value.summary, 500) &&
+    Array.isArray(value.findings) && value.findings.length <= MAX_FINDINGS &&
+    value.findings.every(item => isRecord(item) && text(item.title, 90) && text(item.explanation, 320) && evidence(item)) &&
+    Array.isArray(value.recommendations) && value.recommendations.length <= MAX_RECOMMENDATIONS &&
+    value.recommendations.every(item => isRecord(item) && text(item.title, 90) && text(item.explanation, 320) && text(item.reason, 240) && evidence(item)) &&
+    Array.isArray(value.limitations) && value.limitations.length >= 1 && value.limitations.length <= 3 &&
+    value.limitations.every(item => text(item, 220));
 }
 
 function rupiah(amount: number) {

@@ -411,3 +411,5 @@
 }
 .authfoot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
 .authfoot a{color:var(--ink);text-decoration:underline;text-underline-offset:3px;font-weight:600}
+
+.authV6 .auth-pending-spinner{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:middle;margin-right:5px;animation:spin .8s linear infinite}.authV6 .submit[aria-busy=true]{cursor:wait}@media(prefers-reduced-motion:reduce){.authV6 .auth-pending-spinner{animation:none}}
