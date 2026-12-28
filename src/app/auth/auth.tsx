@@ -241,7 +241,7 @@ export default function Auth({ initial, error = "", loggedOut, next = "/dashboar
           <div className="mobile-pundi">{mascot("mobile")}</div>
           <div className="screen animate" key={screen}>
             <div className="step">{step}</div><h2 tabIndex={-1} ref={heading}>{title}</h2>
-            <p className="desc">{desc}</p>
+            <p className="desc">{desc}</p>{register && <p className="hint" style={{marginBottom:12}}>Dengan membuat akun, kamu menyetujui <Link href="/ketentuan" className="underline">Ketentuan penggunaan</Link> dan membaca <Link href="/privasi" className="underline">Kebijakan privasi</Link>.</p>}
             {status ? <button className={emailStatus ? "back-button" : "submit"} onClick={() => window.location.replace(screen === "verified" ? next : "/login")}>{emailStatus && <BackArrow/>}{label}</button>
               : <form onSubmit={submit} onInput={() => setMessage("")} aria-busy={pending}>
                 {loggedOut && screen === "login" && !message && <p role="status">Kamu sudah keluar.</p>}
