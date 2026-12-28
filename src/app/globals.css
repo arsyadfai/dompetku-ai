@@ -765,3 +765,47 @@ tbody td{font-size:13px;padding:13px 10px}
 }
 @media(max-width:760px) and (prefers-color-scheme:dark){:root:not([data-pundira-theme="light"]) .shell{--depth-section:0 2px 5px #0004,0 6px 15px #0004}}
 @media(max-width:760px){:root[data-pundira-theme="dark"] .shell{--depth-section:0 2px 5px #0004,0 6px 15px #0004}}
+
+/* Final workspace controls: purposeful filter band, readable fields and distinct actions. */
+.shell{--control-border:#9eb5a6;--control-fill:#f7faf5;--action-border:#91b6a1}
+@media(prefers-color-scheme:dark){:root:not([data-pundira-theme="light"]) .shell{--control-border:#557563;--control-fill:#1d3026;--action-border:#4f8a6e}}
+:root[data-pundira-theme="dark"] .shell{--control-border:#557563;--control-fill:#1d3026;--action-border:#4f8a6e}
+.shell .toolbar{
+ padding:12px;margin:0 0 14px;gap:9px;background:var(--table-tint);
+ border:1px solid var(--control-border);border-left:3px solid var(--accent);border-radius:6px;
+}
+.shell .toolbar .search,.shell .toolbar select,.shell .planning-toolbar :is(input,select),.shell .ledger-filter select,.shell .analysis-controls select,.shell .field :is(input,select,textarea){
+ border:1px solid var(--control-border);background-color:var(--surface);color:var(--ink);border-radius:5px;
+ min-height:44px;font-size:13px;font-weight:590;min-width:0;
+ transition:border-color .15s,background-color .15s,box-shadow .15s;
+}
+.shell .toolbar .search{gap:10px;padding-inline:11px;box-shadow:0 2px 6px #153b2910}
+.shell .toolbar .search svg{width:18px;height:18px;flex:none;color:var(--accent)}
+.shell .toolbar .search input{font-size:13px;font-weight:520}
+.shell .toolbar .search input::placeholder,.shell .field input::placeholder{color:var(--muted);opacity:1}
+.shell .toolbar select{padding-inline:10px;box-shadow:0 2px 6px #153b290c}
+.shell .toolbar :is(.search,select):hover,.shell .field :is(input,select,textarea):hover{border-color:var(--accent)}
+.shell .toolbar .search:focus-within,.shell :is(.toolbar select,.field input,.field select,.planning-toolbar select,.ledger-filter select):focus-visible{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:2px}
+.shell .result-count{font-family:var(--font-sans);font-weight:650;color:var(--accent);padding:7px 9px;background:var(--accent-soft);border-radius:4px;white-space:nowrap}
+.shell :is(.row-actions,.mobile-tx-actions,.budget-buttons,.contribution-row) button{
+ min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;
+ padding:6px 10px;border:1px solid var(--action-border);border-radius:5px;background:var(--accent-soft);
+ color:var(--accent);font-weight:680;font-size:12px;line-height:1.25;text-align:center;
+}
+.shell .row-actions button+button{margin-left:6px}
+.shell :is(.row-actions,.mobile-tx-actions,.budget-buttons,.contribution-row) button:last-of-type,.shell .wallet-transfer-row .action-delete{
+ border:1px solid color-mix(in srgb,var(--negative) 62%,var(--rule));color:var(--negative);
+ background:var(--negative-soft);font-weight:680;border-radius:5px;padding:6px 10px;
+}
+.shell :is(.row-actions,.mobile-tx-actions,.budget-buttons,.contribution-row) button:not(:disabled):hover,.shell .wallet-transfer-row .action-delete:not(:disabled):hover{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}
+.shell :is(.row-actions,.mobile-tx-actions,.budget-buttons,.contribution-row) button:disabled,.shell .wallet-transfer-row .action-delete:disabled{opacity:.66;cursor:not-allowed}
+.shell .wallet-category-chip{border-color:var(--control-border);background:var(--control-fill);color:var(--ink);font-weight:580}
+@media(max-width:760px){
+ .shell .toolbar{padding:10px;gap:8px}
+ .shell .toolbar .result-count{grid-column:1/-1;justify-self:end}
+ .shell .toolbar select{font-size:12px;width:100%;max-width:100%}
+ .shell :is(.budget-buttons,.contribution-row) button{font-size:11px;padding-inline:8px}
+ .shell .mobile-tx-actions button{min-width:68px}
+}
+
+@media(min-width:1121px){.shell .toolbar .search{flex:1 1 215px;width:auto;min-width:180px}.shell .toolbar select{max-width:180px;flex:0 1 auto}.shell .toolbar .result-count{flex:0 0 auto}}
