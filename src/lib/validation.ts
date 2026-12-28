@@ -13,10 +13,10 @@ export function jakartaToday(now = new Date()): string {
 }
 export const validTransactionDate = (v: unknown, today = jakartaToday()): v is string => validDate(v) && v <= today;
 export const validAmount = (v: unknown): v is number => Number.isSafeInteger(v) && Number(v) > 0;
-export function validTransaction(body: Record<string, unknown>, today = jakartaToday()) {
+export function validTransaction(body: Record<string, unknown>, today = jakartaToday(), allowCustom = false) {
   return (body.type === "income" || body.type === "expense") &&
     validAmount(body.amount) &&
-    typeof body.category === "string" && categories.includes(body.category as typeof categories[number]) &&
+    typeof body.category === "string" && (allowCustom ? body.category.trim() === body.category && body.category.length > 0 && body.category.length <= 40 && !/[\u0000-\u001f\u007f-\u009f]/u.test(body.category) : categories.includes(body.category as typeof categories[number])) &&
     typeof body.description === "string" && body.description.trim().length > 0 && body.description.length <= 160 &&
     validTransactionDate(body.date, today);
 }

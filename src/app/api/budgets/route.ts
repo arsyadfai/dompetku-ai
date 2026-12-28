@@ -1,6 +1,6 @@
 import { isDemoOnly, demoResponse, demoWriteBlocked } from "@/lib/deployment-mode";
 import { demoBudgets } from "@/lib/demo-data";
-import { categories, jsonBody, validAmount, validMonth } from "@/lib/validation";
+import { categories, jsonBody, validAmount, validMonth } from "@/lib/validation"; import { validLabel } from "@/lib/wallet-model";
 import { aggregateBudgetSpendingSafely, attachBudgetSpendingStatus, FinancialPrecisionError } from "@/lib/financial-precision";
 import { resolveFinancialBackend, privateJson, financialErrorResponse } from "@/lib/supabase/financial-request";
 import { createOwnedBudget, deleteOwnedBudget, ownedBudgetPayload, updateOwnedBudget } from "@/lib/supabase/financial-data";
@@ -28,11 +28,12 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   if (isDemoOnly()) return demoWriteBlocked();
   const b = await jsonBody(request);
-  if (!b || typeof b.category !== "string" || !(categories as readonly string[]).includes(b.category) || !validAmount(b.amount) || !validMonth(b.month)) return Response.json({ error: "Periksa kategori, nominal, dan bulan anggaran." }, { status: 400 });
+  if (!b || !validLabel(b.category) || !validAmount(b.amount) || !validMonth(b.month)) return Response.json({ error: "Periksa kategori, nominal, dan bulan anggaran." }, { status: 400 });
   try {
     const backend = await resolveFinancialBackend();
     if (backend.kind === "unavailable") return backend.response;
     if (backend.kind === "supabase") return privateJson(await createOwnedBudget(backend.session.client, { category: b.category, amount: b.amount, month: b.month }), { status: 201 });
+    if (!(categories as readonly string[]).includes(b.category)) return privateJson({error:"Kategori tidak valid."},400);
     const { db } = await import("@/lib/db");
     try { const r = db.prepare("INSERT INTO monthly_budgets(category,amount,month) VALUES(?,?,?)").run(b.category,b.amount,b.month); return privateJson({ id: Number(r.lastInsertRowid) }, { status: 201 }); }
     catch { return privateJson({ error: "Anggaran untuk kategori dan bulan ini sudah ada." }, { status: 409 }); }
@@ -42,7 +43,7 @@ export async function POST(request: Request) {
 export async function PUT(request: Request) {
   if (isDemoOnly()) return demoWriteBlocked();
   const b = await jsonBody(request);
-  if (!b || !Number.isSafeInteger(b.id) || typeof b.category !== "string" || !(categories as readonly string[]).includes(b.category) || !validAmount(b.amount) || !validMonth(b.month)) return Response.json({ error: "Data anggaran tidak valid." }, { status: 400 });
+  if (!b || !Number.isSafeInteger(b.id) || !validLabel(b.category) || !validAmount(b.amount) || !validMonth(b.month)) return Response.json({ error: "Data anggaran tidak valid." }, { status: 400 });
   try {
     const backend = await resolveFinancialBackend();
     if (backend.kind === "unavailable") return backend.response;
@@ -50,6 +51,7 @@ export async function PUT(request: Request) {
       const updated = await updateOwnedBudget(backend.session.client, backend.session.userId, b.id as number, { category: b.category, amount: b.amount, month: b.month });
       return updated ? privateJson({ ok: true }) : privateJson({ error: "Anggaran tidak ditemukan." }, { status: 404 });
     }
+    if (!(categories as readonly string[]).includes(b.category)) return privateJson({error:"Kategori tidak valid."},400);
     const { db } = await import("@/lib/db");
     try { const r = db.prepare("UPDATE monthly_budgets SET category=?,amount=?,month=? WHERE id=?").run(b.category,b.amount,b.month,b.id); return r.changes ? privateJson({ ok: true }) : privateJson({ error: "Anggaran tidak ditemukan." }, { status: 404 }); }
     catch { return privateJson({ error: "Anggaran kategori dan bulan tersebut sudah ada." }, { status: 409 }); }

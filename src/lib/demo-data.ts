@@ -1,3 +1,4 @@
+import { computeWalletBalances, type Wallet, type Transfer } from "./wallet-model.ts";
 import { aggregateBudgetSpendingSafely, attachBudgetSpendingStatus, sumRupiahSafely } from "./financial-precision.ts";
 import { getReportPeriod, monthKeysEndingAt } from "./financial-periods.mjs";
 import { createLocalFinancialReport } from "./financial-report.ts";
@@ -44,7 +45,7 @@ export function demoTransactions(today = jakartaToday()): DemoTransaction[] {
 }
 
 export function demoTransactionPayload(today = jakartaToday()) {
-  const transactions = demoTransactions(today);
+  const transactions = demoTransactions(today).map(t=>({...t,wallet_id:demoWalletId(t)}));
   return {
     demoOnly: true,
     transactions,
@@ -96,4 +97,12 @@ export function demoFinancialReport(range: ReportRange,today = jakartaToday()) {
     summary: rows.length ? `Ringkasan transaksi fiktif menunjukkan arus kas bersih ${base.financialOverview.balance>=0?"positif":"negatif"} pada periode terpilih.` : "Belum ada transaksi contoh pada periode ini. Pilih periode lain untuk melihat ringkasan demo.",
     limitations:["Mode demo: ringkasan dihitung dari data fiktif secara lokal. Tidak ada permintaan ke Gemini atau akses database pribadi."],
   };
+}
+
+export const demoWalletId=(t:DemoTransaction)=>t.type==="income"||t.category==="Tagihan"||t.category==="Lainnya"?1:t.category==="Makanan"?2:3;
+export function demoWalletPayload(today=jakartaToday()){
+  const wallets:Omit<Wallet,"balance">[]=[{id:1,name:"Rekening contoh",kind:"bank",openingBalance:"2000000",archived:false},{id:2,name:"Tunai",kind:"cash",openingBalance:"6000000",archived:false},{id:3,name:"E-wallet",kind:"ewallet",openingBalance:"2200000",archived:false}];
+  const transfers:Transfer[]=[{id:1,fromWalletId:1,toWalletId:2,amount:250000,date:today,note:"Tarik tunai contoh"}];
+  const transactions=demoTransactions(today).map(t=>({...t,wallet_id:demoWalletId(t)}));
+  return {...computeWalletBalances(wallets,transactions,transfers),transfers,categories:[],demoOnly:true};
 }
