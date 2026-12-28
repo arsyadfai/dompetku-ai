@@ -106,3 +106,22 @@
 /* Exact progress ring: 60% corresponds to the displayed value. */
 .p-goal-meter{position:relative;isolation:isolate;border:0;background:conic-gradient(#a94a31 0 60%,#dcb49b 60% 100%)}
 .p-goal-meter::before{content:"";position:absolute;inset:9px;border-radius:50%;background:#fff8ef;z-index:-1}
+
+/* Use the actual wordmark silhouette, not a lookalike typeset logo.
+   Preserve its orange i-dot and use the same accent in both large headings. */
+.premium{--p-headline-orange:#c86540}
+.p-hero-copy h1 em,.p-section-heading h2 em{color:var(--p-headline-orange)}
+.p-hero-brand{
+ width:min(70%,900px);aspect-ratio:676/195;position:relative;
+ margin:16px auto 22px;padding:0;overflow:visible;pointer-events:none;
+ filter:drop-shadow(0 3px 0 #a5c6af70) drop-shadow(0 5px 0 #2c5944) drop-shadow(0 9px 10px #00160f90);
+}
+.p-hero-brand::before,.p-hero-brand::after{
+ content:"";position:absolute;inset:0;
+ mask:url("/brand/pundira-wordmark.png") center/100% 100% no-repeat;
+}
+.p-hero-brand::before{background:#e5f1e5}
+.p-hero-brand::after{background:var(--p-headline-orange);clip-path:inset(0 26.7% 83% 68.4%)}
+@media(max-width:930px) and (min-width:761px){.p-hero-brand{width:76%}}
+@media(max-width:760px){.p-hero-brand{width:92%;margin:13px auto 19px}}
+@media(prefers-color-scheme:dark){.premium{--p-headline-orange:#e88764}}
