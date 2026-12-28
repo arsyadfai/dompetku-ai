@@ -409,3 +409,5 @@
   .authV6 .email-divider { margin:14px 0 }
   .authV6 .back-button { min-height:51px; border-radius:7px; font-size:14px; gap:8px }
 }
+.authfoot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.authfoot a{color:var(--ink);text-decoration:underline;text-underline-offset:3px;font-weight:600}

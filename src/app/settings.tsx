@@ -73,6 +73,12 @@ export function AccountSettings({ account, privateMode, demoMode, theme, setThem
     finally { setBusy(false); }
   }
   return <div className="settings-grid">
+    <section className="settings-card">
+      <div className="settings-kicker">APLIKASI</div>
+      <h2>Pasang Pundira</h2>
+      <p className="settings-copy">Android: buka menu Chrome, pilih Pasang aplikasi atau Tambahkan ke layar utama. iPhone: buka Safari, ketuk Bagikan, lalu Tambahkan ke Layar Utama.</p>
+      <p className="settings-copy">Pundira tetap memerlukan internet. Catatan keuangan privat tidak disimpan untuk penggunaan offline.</p>
+    </section>
     <section className="settings-card settings-profile">
       <div className="settings-kicker">01 · AKUN</div>
       <h2>Profil akun</h2>

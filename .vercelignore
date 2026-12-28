@@ -1,0 +1,11 @@
+.env*
+data/
+.agents/
+.next/
+.next-auth-qa-*/
+node_modules/
+*.db
+*.sqlite
+*.sqlite3
+*.pem
+*.key

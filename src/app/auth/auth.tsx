@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { passwordChecks } from "@/lib/supabase/auth-input";
 import { signInWithEmail, signUpWithEmail, requestPasswordRecovery, completePasswordRecovery } from "./actions";
@@ -89,7 +90,7 @@ const talk = {
   success: "Sip! Satu langkah lebih dekat.", wave: "Halo! Aku Pundi.",
 };
 
-export default function Auth({ initial, error = "", loggedOut, next = "/" }: {
+export default function Auth({ initial, error = "", loggedOut, next = "/dashboard" }: {
   initial: Screen; error?: string; loggedOut?: boolean; next?: string;
 }) {
   const [screen, setScreen] = useState(initial);
@@ -170,7 +171,7 @@ export default function Auth({ initial, error = "", loggedOut, next = "/" }: {
         if (screen === "reset") go("forgot");
         setMessage(result.message);
       } else if (screen === "login") {
-        window.location.replace("/");
+        window.location.replace("/dashboard");
       } else {
         go(register ? "signupEmail" : screen === "forgot" ? "recoveryEmail" : "success");
       }
@@ -288,7 +289,7 @@ export default function Auth({ initial, error = "", loggedOut, next = "/" }: {
               </form>}
           </div>
         </div>
-        <div className="authfoot">© 2026 Pundira</div>
+        <div className="authfoot"><Link href="/">Kembali ke beranda</Link><span>© 2026 Pundira</span></div>
       </section>
     </main>
   </div>;

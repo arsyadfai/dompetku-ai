@@ -1,7 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server.js";
 import { getFinancialDataMode } from "../financial-data-mode.ts";
-import { safeInternalPath } from "./auth-input.ts";
 import { getAuthSiteUrl, getSupabasePublicConfig } from "./config.ts";
 import { createServerCookieAdapter } from "./cookie-adapter.ts";
 
@@ -85,8 +84,7 @@ export async function finishGoogleOAuth(request: NextRequest, env: Environment =
       params.getAll("code").length !== 1 || !request.cookies.get(verifierCookie)?.value) return fail();
 
   // Only the dashboard is a valid landing page, never an email recovery route.
-  const next = new URL(safeInternalPath(params.get("next")), config.site);
-  const destination = next.origin === config.site && next.pathname === "/" ? next.href : config.site + "/";
+  const destination = config.site + "/dashboard";
   // Discard all staged Set-Cookie headers if either verification fails.
   const response = NextResponse.redirect(destination, { status: 303, headers });
   try {
