@@ -3,16 +3,16 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {
-    const demo = process.env.VERCEL === "1" || process.env.PUNDIRA_DEMO_ONLY === "true";
+
     const headers = [
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "X-Frame-Options", value: "DENY" },
       { key: "Referrer-Policy", value: "no-referrer" },
       { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
     ];
-    if (demo && process.env.NODE_ENV === "production") {
+    if (process.env.NODE_ENV === "production") {
       // Next static hydration requires inline scripts and motion uses inline styles.
-      // Never connect to a data provider or third-party script from the public demo.
+      // All provider calls use the server, never a browser-side financial-data connector.
       headers.push({
         key: "Content-Security-Policy",
         value: [

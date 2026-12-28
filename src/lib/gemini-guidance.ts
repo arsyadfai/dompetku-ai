@@ -3,7 +3,7 @@ import {join} from "node:path";
 import type { FinancialReport } from "./financial-report.ts";
 import { type GoalSummary } from "./financial-insights.ts";
 export { enrichLocalReport } from "./financial-insights.ts";
-import { isDemoOnly } from "./deployment-mode.ts";
+import { isDemoOnly, isHostedPrivateEnabled } from "./deployment-mode.ts";
 import seed from "./gemini-guidance-seed.json" with {type:"json"};
 
 const scenarios = ["surplus","deficit","balanced","spending","saving","recording"] as const;
@@ -19,6 +19,11 @@ const schema={type:"OBJECT",properties:Object.fromEntries(scenarios.map(key=>[ke
 // This reads configuration presence, never financial data.
 export function geminiGuidanceEnabled(env:Record<string,string|undefined>=process.env){
   return env.NODE_ENV==="development"&&!isDemoOnly(env)&&env.PUNDIRA_PRIVATE_DATA_MODE==="true"&&Boolean(env.GEMINI_API_KEY?.trim());
+}
+
+// Hosted accounts may use the verified, pre-generated generic advice only. No external call or API key.
+export function geminiTipsAvailable(env:Record<string,string|undefined>=process.env){
+  return geminiGuidanceEnabled(env)||isHostedPrivateEnabled(env);
 }
 
 export function parseGuidance(payload:unknown):Tips|null{

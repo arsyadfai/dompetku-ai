@@ -3,9 +3,9 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { readTransactionsWithoutAggregate } from "@/lib/financial-precision";
 
-import { isDemoOnly } from "@/lib/deployment-mode";
+import { getFinancialDataMode } from "@/lib/financial-data-mode";
 
-if (isDemoOnly()) throw new Error("Database pribadi dinonaktifkan pada mode demo.");
+if (process.env.VERCEL === "1" || getFinancialDataMode() !== "sqlite") throw new Error("SQLite hanya tersedia pada mode lokal.");
 
 const dataDir = path.join(process.cwd(), "data");
 mkdirSync(dataDir, { recursive: true });
