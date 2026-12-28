@@ -173,7 +173,7 @@ export function isFinancialReport(value: unknown, source: "local" | "gemini" = "
       typeof e.label === "string" && e.label.trim().length > 0 && e.label.length <= 100 &&
       typeof e.value === "string" && e.value.trim().length > 0 && e.value.length <= 100);
 
-  return text(value.summary, 500) &&
+  return text(value.summary, source==="local"?900:500) &&
     Array.isArray(value.findings) && value.findings.length <= MAX_FINDINGS &&
     value.findings.every(item => isRecord(item) && text(item.title, 90) && text(item.explanation, 320) && evidence(item)) &&
     Array.isArray(value.recommendations) && value.recommendations.length <= MAX_RECOMMENDATIONS &&

@@ -49,3 +49,26 @@ test("actual over-budget and savings amounts drive recommendations, not Gemini g
  assert.match(positive.recommendations[0].explanation,/750\.000/);
  assert.equal(isFinancialReport(positive,"local"),true);
 });
+
+test("stored guidance was generated for generic scenarios and passes strict validation",async()=>{
+ const {getSavedGuidance}=await import("./gemini-guidance.ts");
+ const saved=getSavedGuidance();
+ assert.ok(saved);
+ assert.equal(Object.keys(saved.tips).length,6);
+ assert.equal(parseGuidance(saved.tips)!==null,true);
+});
+
+test("daily Gemini slot is atomic across concurrent requests and resets by Jakarta date",async()=>{
+ const {claimDailyGuidanceSlot}=await import("./gemini-guidance.ts");
+ const {mkdtemp,rm}=await import("node:fs/promises");
+ const {tmpdir}=await import("node:os");
+ const {join}=await import("node:path");
+ const folder=await mkdtemp(join(tmpdir(),"pundira-guidance-qa-"));
+ try{
+   const day=Date.parse("2026-12-28T16:59:00Z");
+   const slots=await Promise.all(Array.from({length:5},()=>claimDailyGuidanceSlot(folder,day)));
+   assert.equal(slots.filter(Boolean).length,1);
+   assert.equal(await claimDailyGuidanceSlot(folder,day),false);
+   assert.equal(await claimDailyGuidanceSlot(folder,day+120000),true);
+ }finally{await rm(folder,{recursive:true,force:true})}
+});

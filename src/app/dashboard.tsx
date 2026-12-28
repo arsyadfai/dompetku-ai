@@ -186,12 +186,12 @@ function Analyst({items,goTo,exploreCategory,range,onRangeChange,todayDate,demoM
     return demoMode?{...report,summary:analysisItems.length?report.summary.replace("transaksi tersimpan","transaksi fiktif"):"Belum ada transaksi contoh pada periode ini. Pilih periode lain.",limitations:["Mode demo: ringkasan lokal dari data fiktif tanpa panggilan Gemini."]}:enrichLocalReport(report,analysisItems.length,{count:0,completed:0},undefined,largestExpenseCategory(analysisItems));
   },[analysisItems,periodAggregateUnsafe,demoMode]);
   const [report,setReport]=useState<FinancialReport|null>(()=>localReport);
-  const [busy,setBusy]=useState(false),[err,setErr]=useState(""),[updated,setUpdated]=useState(false),[source,setSource]=useState<"local"|"gemini"|"gemini-guidance">("local"),[busyMode,setBusyMode]=useState<"local"|"gemini">("local");
+  const [busy,setBusy]=useState(false),[err,setErr]=useState(""),[updated,setUpdated]=useState(false),[source,setSource]=useState<"local"|"gemini"|"gemini-guidance"|"gemini-guidance-cached">("local"),[busyMode,setBusyMode]=useState<"local"|"gemini">("local");
 
   async function analyze(){
     const mode=geminiEnabled&&!demoMode?"gemini":"local";
     setBusy(true);setBusyMode(mode);setErr("");setUpdated(false);setSource("local");
-    const controller=new AbortController(),timer=window.setTimeout(()=>controller.abort(),25000);
+    const controller=new AbortController(),timer=window.setTimeout(()=>controller.abort(),35000);
     try{
       const response=await fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({range,mode}),signal:controller.signal});
       let payload:unknown;
@@ -202,7 +202,7 @@ function Analyst({items,goTo,exploreCategory,range,onRangeChange,todayDate,demoM
       }
       const candidate=typeof payload==="object"&&payload!==null&&"report" in payload?payload.report:undefined;
       const rawSource=typeof payload==="object"&&payload!==null&&"source" in payload?payload.source:undefined;
-      const reportSource=privateMode&&!demoMode&&rawSource==="gemini-guidance"?"gemini-guidance":!privateMode&&!demoMode&&rawSource==="gemini"?"gemini":"local";
+      const reportSource=privateMode&&!demoMode&&(rawSource==="gemini-guidance"||rawSource==="gemini-guidance-cached")?rawSource:!privateMode&&!demoMode&&rawSource==="gemini"?"gemini":"local";
       if(!isFinancialReport(candidate,reportSource==="gemini"?"gemini":"local"))throw Error("Struktur laporan tidak valid.");
       setReport(candidate);setSource(reportSource);const warning=typeof payload==="object"&&payload!==null&&"warning" in payload&&typeof payload.warning==="string"?payload.warning:"";setErr(warning);setUpdated(!warning);
     }catch(error){
@@ -218,8 +218,8 @@ function Analyst({items,goTo,exploreCategory,range,onRangeChange,todayDate,demoM
   const periodLabel=`${shortDate(period.startDate)} — ${shortDate(period.endDate)}`;
   return <div className="analyst-workspace">
     <section className="analyst-intro"><div className="analyst-mark"><Image src="/brand/pundira-symbol.png?v=3" alt="" width={354} height={430}/><span>{geminiEnabled||source!=="local"?"AI":"LOKAL"}</span></div><div className="analyst-intro-copy"><div className="eyebrow">FINANCIAL INTELLIGENCE · {demoMode?"DATA DEMO":geminiEnabled?"GEMINI":source==="gemini"?"GEMINI":"ANALISIS LOKAL"}</div><h2>Analisis berdasarkan data yang tercatat.</h2><p>Kenali pola pengeluaran, kondisi arus kas, dan langkah yang bisa kamu ambil.</p></div><div className="analysis-context"><span>CAKUPAN DATA</span><b>{periodLabel}</b><span>{analysisItems.length} transaksi · periode laporan</span></div></section>
-    <section className="panel analysis-controls"><label>Periode analisis<ReportRangeSelect value={range} onChange={onRangeChange} disabled={busy}/></label><div className="analysis-context-inline"><b>{periodLabel}</b><span>{analysisItems.length} transaksi</span></div><button className="primary-btn analyst-cta" disabled={busy||!analysisItems.length||periodAggregateUnsafe} onClick={()=>void analyze()}>{busy?<><span className="spinner"/>{busyMode==="gemini"?"Menyusun analisis AI…":"Menganalisis transaksi…"}</>:<><Icon name="sparkles"/> {demoMode?"Lihat ringkasan demo":geminiEnabled?"Jalankan analisis AI":"Jalankan analisis"}</>}</button>{geminiEnabled&&!demoMode&&<p className="analysis-ai-note"><span aria-hidden="true">✓</span> Analisis data di Pundira, saran umum dari Gemini. Data pribadi tidak dikirim ke Gemini.</p>}{err&&<p role="status" className="analysis-error">{err}</p>}{updated&&!busy&&<p role="status" className="analysis-success">Analisis berhasil diperbarui.</p>}</section>
-    <section className="intelligence-grid"><article className="intelligence-summary"><div className="section-kicker"><span>01</span><h3>Ringkasan keuangan</h3><span className="analysis-mode">{busy?"MEMPROSES":source==="gemini-guidance"?"LOKAL + GEMINI":source==="gemini"?"GEMINI":demoMode?"RINGKASAN DEMO":"RINGKASAN LOKAL"}</span></div>{busy?<div aria-live="polite" aria-busy="true" className="analysis-loading"><span className="analysis-skeleton"/><span className="analysis-skeleton short"/><small>Menyusun ringkasan dan memeriksa bukti transaksi…</small></div>:report?<FinancialReportView report={report} demoMode={demoMode} transactionCount={analysisItems.length}/>:<p role="status" className="report-empty">Angka analisis pada periode ini tidak dapat dihitung dengan aman.</p>}</article>
+    <section className="panel analysis-controls"><label>Periode analisis<ReportRangeSelect value={range} onChange={onRangeChange} disabled={busy}/></label><div className="analysis-context-inline"><b>{periodLabel}</b><span>{analysisItems.length} transaksi</span></div><button className="primary-btn analyst-cta" disabled={busy||!analysisItems.length||periodAggregateUnsafe} onClick={()=>void analyze()}>{busy?<><span className="spinner"/>{busyMode==="gemini"?"Menyusun analisis AI…":"Menganalisis transaksi…"}</>:<><Icon name="sparkles"/> {demoMode?"Lihat ringkasan demo":geminiEnabled?"Jalankan analisis AI":"Jalankan analisis"}</>}</button>{geminiEnabled&&!demoMode&&<p className="analysis-ai-note"><span aria-hidden="true">✓</span> Analisis data di Pundira, saran umum dari Gemini. Data pribadi tidak dikirim. Saran AI diperbarui maksimal sekali sehari (WIB).</p>}{err&&<p role="status" className="analysis-error">{err}</p>}{updated&&!busy&&<p role="status" className="analysis-success">{source==="gemini-guidance-cached"?"Analisis berhasil diperbarui. Saran Gemini tersimpan digunakan.":"Analisis berhasil diperbarui."}</p>}</section>
+    <section className="intelligence-grid"><article className="intelligence-summary"><div className="section-kicker"><span>01</span><h3>Laporan analisis keuangan</h3><span className="analysis-mode">{busy?"MEMPROSES":source==="gemini-guidance-cached"?"GEMINI TERSIMPAN":source==="gemini-guidance"?"LOKAL + GEMINI":source==="gemini"?"GEMINI":demoMode?"RINGKASAN DEMO":"RINGKASAN LOKAL"}</span></div>{busy?<div aria-live="polite" aria-busy="true" className="analysis-loading"><span className="analysis-skeleton"/><span className="analysis-skeleton short"/><small>Menyusun ringkasan dan memeriksa bukti transaksi…</small></div>:report?<FinancialReportView report={report} demoMode={demoMode} transactionCount={analysisItems.length}/>:<p role="status" className="report-empty">Angka analisis pada periode ini tidak dapat dihitung dengan aman.</p>}</article>
     <article className="intelligence-evidence"><div className="section-kicker"><span>02</span><h3>Transaksi terkait</h3></div>{largest?<><div className="evidence-head"><div><span>KATEGORI TERBESAR</span><b>{largest[0]}</b></div><strong className="expense-number">{rupiah(largest[1])}</strong></div><div className="evidence-list">{evidence.map(t=><div className="evidence-row" key={t.id}><span>{shortDate(t.date)}</span><span>{t.description}</span><b className="expense-number">{rupiah(t.amount)}</b></div>)}</div><button className="text-button" onClick={()=>exploreCategory(largest[0])}>Telusuri transaksi kategori ini <Icon name="up-right"/></button></>:<div className="empty-state"><b>Belum ada bukti transaksi.</b><span>Catatan pengeluaran akan ditampilkan di sini setelah tersedia.</span></div>}</article></section>
     <section className="analyst-next"><div><span className="eyebrow">LANJUTKAN EKSPLORASI</span><h3>Periksa sumber dan pergerakan uang.</h3><p>Lihat kembali catatanmu atau buka laporan untuk mengetahui lebih banyak.</p></div><div className="analyst-links"><button onClick={()=>goTo("Transaksi")}>Semua transaksi <Icon name="up-right"/></button><button onClick={()=>goTo("Laporan")}>Laporan periode <Icon name="up-right"/></button></div></section>
   </div>;
@@ -230,23 +230,50 @@ function FinancialReportView({report,demoMode=false,transactionCount}:{report:Fi
   const status=!transactionCount?"Belum ada catatan":balance>0?"Uang masuk lebih besar":balance<0?"Uang keluar lebih besar":"Uang masuk dan keluar seimbang";
   const expenseRatio=income>0?new Intl.NumberFormat("id-ID",{maximumFractionDigits:1}).format(expense/income*100)+"%":null;
   const disclaimer="Ini bukan nasihat keuangan resmi.";
+  const expenseValues=expenseValueSet(report);
   return <div className="financial-report report-friendly" aria-live="polite">
     <section className="report-money-card" aria-label="Ringkasan uang">
       <div className="report-money-head"><span>SELISIH UANG MASUK & KELUAR</span><span className={"report-status "+(balance<0?"is-deficit":balance>0?"is-surplus":"")}>{status}</span></div>
       <strong className={"report-net "+(balance<0?"expense-number":"")}>{rupiah(balance)}</strong>
-      <p>{transactionCount} transaksi dalam periode ini{expenseRatio?" · "+expenseRatio+" pemasukan terpakai":""}</p>
+      <p>{transactionCount} transaksi dalam periode ini{expenseRatio&&<> · <span className="expense-number">{expenseRatio}</span> pemasukan terpakai</>}</p>
       <div className="report-money-split">
         <article><span><Icon name="down-left"/> Pemasukan</span><strong>{rupiah(income)}</strong></article>
         <article><span><Icon name="up-right"/> Pengeluaran</span><strong className="expense-number">{rupiah(expense)}</strong></article>
       </div>
     </section>
-    <section className="report-summary-block"><div className="report-friendly-heading"><DashboardPundi mood="wave" className="report-pundi"/><div><span className="eyebrow">RINGKASAN</span><h4>Ini yang Pundi lihat</h4></div></div><p>{report.summary}</p></section>
-    <section className="report-section report-findings"><div className="report-section-heading"><h4>Hal yang perlu kamu tahu</h4><span>{report.findings.length} temuan</span></div>{report.findings.length?report.findings.map((finding,index)=><article className="report-insight" key={`${finding.title}-${index}`}><h5><span>{index+1}</span>{finding.title}</h5><p>{finding.explanation}</p><EvidenceList evidence={finding.evidence}/></article>):<p className="report-empty">Belum ada cukup transaksi untuk menemukan pola.</p>}</section>
-    <section className="report-section report-recommendations"><div className="report-section-heading"><h4>Langkah yang bisa kamu ambil</h4><span>{report.recommendations.length} saran</span></div>{report.recommendations.length?report.recommendations.map((recommendation,index)=><article className="report-insight" key={`${recommendation.title}-${index}`}><h5><span>{index+1}</span>{recommendation.title}</h5><p>{recommendation.explanation}</p><p className="report-reason"><b>Kenapa?</b> {recommendation.reason}</p>{recommendation.guidance&&<div className="report-ai-tip"><Icon name="sparkles"/><div><b>Tips dari Gemini</b><p>{recommendation.guidance}</p></div></div>}<EvidenceList evidence={recommendation.evidence}/></article>):<p className="report-empty">{demoMode?"Ini contoh analisis dengan data fiktif.":"Belum ada saran berdasarkan catatan yang tersedia."}</p>}</section>
+    <section className="report-summary-block"><div className="report-friendly-heading"><DashboardPundi mood="wave" className="report-pundi"/><div><span className="eyebrow">RINGKASAN EKSEKUTIF</span><h4>Ini yang Pundi lihat</h4></div></div><p><ReportText text={report.summary} expenseValues={expenseValues}/></p></section>
+    <section className="report-section report-findings"><div className="report-section-heading"><h4>Hal yang perlu kamu tahu</h4><span>{report.findings.length} temuan</span></div>{report.findings.length?report.findings.map((finding,index)=><article className="report-insight" key={`${finding.title}-${index}`}><h5><span>{index+1}</span>{finding.title}</h5><p><ReportText text={finding.explanation} expenseValues={expenseValues}/></p><EvidenceList evidence={finding.evidence}/></article>):<p className="report-empty">Belum ada cukup transaksi untuk menemukan pola.</p>}</section>
+    <section className="report-section report-recommendations"><div className="report-section-heading"><h4>Langkah yang bisa kamu ambil</h4><span>{report.recommendations.length} saran</span></div>{report.recommendations.length?report.recommendations.map((recommendation,index)=><article className="report-insight" key={`${recommendation.title}-${index}`}><h5><span>{index+1}</span>{recommendation.title}</h5><p><ReportText text={recommendation.explanation} expenseValues={expenseValues}/></p><p className="report-reason"><b>Kenapa?</b> <ReportText text={recommendation.reason} expenseValues={expenseValues}/></p>{recommendation.guidance&&<div className="report-ai-tip"><Icon name="sparkles"/><div><b>Tips dari Gemini</b><p>{recommendation.guidance}</p></div></div>}<EvidenceList evidence={recommendation.evidence}/></article>):<p className="report-empty">{demoMode?"Ini contoh analisis dengan data fiktif.":"Belum ada saran berdasarkan catatan yang tersedia."}</p>}</section>
     <section className="report-limitations report-friendly-note"><p>{disclaimer}</p><details><summary>Tentang cara analisis dibuat</summary><ul>{report.limitations.filter(note=>note!==disclaimer).map((note,index)=><li key={`${note}-${index}`}>{note}</li>)}</ul></details></section>
   </div>;
 }
 
 function EvidenceList({evidence}:{evidence:FinancialReport["findings"][number]["evidence"]}) {
-  return <details className="report-evidence-details"><summary>Lihat angka pendukung <span aria-hidden="true">↓</span></summary><ul className="report-evidence">{evidence.map((item,index)=><li key={`${item.label}-${index}`}><span>{item.label}</span><strong>{item.value}</strong></li>)}</ul></details>;
+  return <details className="report-evidence-details"><summary>Lihat angka pendukung <span aria-hidden="true">↓</span></summary><ul className="report-evidence">{evidence.map((item,index)=><li key={`${item.label}-${index}`}><span>{item.label}</span><strong>{isExpenseEvidence(item.label)?<><span className="expense-number">{item.value.split(" / ")[0]}</span>{item.value.includes(" / ")?" / "+item.value.split(" / ")[1]:""}</>:item.value}</strong></li>)}</ul></details>;
+}
+function expenseValueSet(report:FinancialReport){
+  const values=new Set<string>();
+  const norm=(v:string)=>v.replace(/\s/g,"");
+  values.add(norm(rupiah(report.financialOverview.expense)));
+  if(report.financialOverview.balance<0)values.add(norm(rupiah(-report.financialOverview.balance)));
+  for(const item of [...report.findings,...report.recommendations])for(const e of item.evidence){
+    if(isExpenseEvidence(e.label)){
+      const part=e.value.split(" / ")[0];
+      values.add(norm(part));
+    }
+  }
+  return values;
+}
+function isExpenseEvidence(label:string){return /^(pengeluaran|pemakaian|kelebihan|kekurangan|bagian dari pengeluaran)/i.test(label.trim());}
+function ReportText({text,expenseValues}:{text:string;expenseValues:Set<string>}){
+  const parts=text.split(/(Rp\s*-?(?:\d{1,3}(?:\.\d{3})+|\d+)|\d+(?:[.,]\d+)*%)/gi);
+  return <>{parts.map((part,i)=>{
+    if(i%2===0)return part;
+    const before=parts[i-1]?.slice(-72)??"",after=parts[i+1]?.slice(0,45)??"";
+    const norm=part.replace(/\s/g,"");
+    const excess=/\b(?:melebihi batas|melewati batas|terlewati)\s*(?:sebesar\s*)?$/i.test(before);
+    const nonExpense=!excess&&(/uang masuk lebih banyak daripada uang keluar sebesar\s*$/i.test(before)||/\b(?:sisa target|target tabungan|masih perlu|masih membutuhkan|terkumpul|batas anggaran|batas|tersisa|tinggal|pemasukan|uang masuk|selisih)\s*$/i.test(before)||/^\s*(?:uang masuk|pemasukan)/i.test(after));
+    const expense=excess||(!nonExpense&&(expenseValues.has(norm)||/\b(?:pengeluaran|uang keluar|belanja|menghabiskan|terlewati|melewati batas|pemakaian)\b/i.test(before)||/^\s*(?:sudah keluar|dari pengeluaran|dari total pengeluaran|anggaran)/i.test(after)))||(/^\d.*%$/.test(part)&&/pengeluaran|pemasukan|anggaran|belanja|digunakan|terpakai/i.test(before+" "+after));
+    return <span className={expense?"expense-number":undefined} key={i}>{part}</span>;
+  })}</>;
 }

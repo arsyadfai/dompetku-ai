@@ -44,3 +44,6 @@ next-env.d.ts
 
 # local agent tooling
 /.agents/
+
+# AI provider quota reservations (no user data)
+.pundira-ai-cache/

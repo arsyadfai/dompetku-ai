@@ -54,7 +54,7 @@ export function enrichLocalReport(report:FinancialReport,count:number,goals:Goal
  const b=budget?.highest;
  const summary=balance>0?`Uang masuk lebih banyak daripada uang keluar sebesar ${money(balance)}.`:balance<0?`Uang keluar lebih banyak daripada uang masuk sebesar ${money(-balance)}.`:"Uang masuk dan keluar seimbang.";
  const summaryCategory=top?` Pengeluaran terbesar adalah ${top.category}, sebesar ${money(top.amount)} (${ratio(top.amount,expense)} dari pengeluaran).` :expense>0?" "+(report.findings[0]?.explanation??"Pengeluaran tercatat pada periode ini."):" Belum ada pengeluaran yang tercatat.";
- const summaryNext=b&&b.used>b.limit?" Prioritasmu adalah meninjau anggaran yang sudah terlewati.":goal?" Setelah kebutuhan wajib terpenuhi, perhatikan target tabunganmu.":"";
+ const summaryNext=b&&b.used>b.limit?` Prioritaskan anggaran ${b.category} yang melewati batas sebesar ${money(b.used-b.limit)}.`:goal?` Target ${goal.name} masih membutuhkan ${money(remaining(goal))}. Setelah kebutuhan wajib terpenuhi, tinjau apakah ada dana yang bisa dialokasikan.`:" Periksa kebutuhan rutin dan anggaran sebelum membuat keputusan belanja berikutnya.";
  const findings:FinancialFinding[]=[{
   title:"Kondisi uang masuk dan keluar",
   explanation:income>0?`Dari ${money(income)} uang masuk, ${money(expense)} sudah keluar (${ratio(expense,income)} dari pemasukan). ${balance>=0?`Selisihnya ${money(balance)}.`:`Pengeluaran melebihi pemasukan ${money(-balance)}.`}`:expense>0?`Ada pengeluaran ${money(expense)}, tetapi belum ada pemasukan tercatat pada periode ini. Periksa apakah pencatatan pemasukan sudah lengkap.`:"Belum ada pemasukan atau pengeluaran yang tercatat.",
@@ -75,6 +75,6 @@ export function enrichLocalReport(report:FinancialReport,count:number,goals:Goal
  }else{
    findings.push({title:"Rasio penggunaan pemasukan",explanation:income>0?`${ratio(expense,income)} dari pemasukan digunakan untuk pengeluaran. Atur anggaran per kategori agar lebih mudah menentukan batas belanja berikutnya.`:"Belum ada pemasukan yang tercatat untuk menghitung rasio.",evidence:[{label:"Pengeluaran terhadap pemasukan",value:ratio(expense,income)}]});
  }
- const result={...report,summary:summary+summaryCategory+summaryNext,findings,limitations:[...report.limitations,"Ini bukan nasihat keuangan resmi."]};
+ const result={...report,summary:summary+summaryCategory+"\n\n"+summaryNext.trim()+(count<5?" Catatan yang tersedia masih terbatas ("+count+" transaksi), jadi hasil ini menggambarkan catatan tersebut, bukan seluruh kondisi keuanganmu.":" Hasil ini hanya merangkum transaksi yang sudah kamu catat."),findings,limitations:[...report.limitations,"Ini bukan nasihat keuangan resmi."]};
  return {...result,recommendations:localRecommendations(result,goals,budget,top)};
 }

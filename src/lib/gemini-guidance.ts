@@ -1,7 +1,10 @@
+import {mkdir,open} from "node:fs/promises";
+import {join} from "node:path";
 import type { FinancialReport } from "./financial-report.ts";
 import { type GoalSummary } from "./financial-insights.ts";
 export { enrichLocalReport } from "./financial-insights.ts";
 import { isDemoOnly } from "./deployment-mode.ts";
+import seed from "./gemini-guidance-seed.json" with {type:"json"};
 
 const scenarios = ["surplus","deficit","balanced","spending","saving","recording"] as const;
 type Scenario = typeof scenarios[number];
@@ -45,10 +48,10 @@ export function createGuidanceProvider(fetcher:typeof fetch=fetch,now=Date.now){
     retryAt=now()+5*60_000;
     pending=(async()=>{
       try{
-        const res=await fetcher("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",{
+        const res=await fetcher("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent",{
           method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},cache:"no-store",
-          redirect:"error",signal:AbortSignal.timeout(12_000),
-          body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:.2,maxOutputTokens:1200,responseMimeType:"application/json",responseSchema:schema}})
+          redirect:"error",signal:AbortSignal.timeout(18_000),
+          body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:.2,maxOutputTokens:1500,responseMimeType:"application/json",responseSchema:schema}})
         });
         if(!res.ok)return null;
         const payload=await res.json();
@@ -64,7 +67,27 @@ export function createGuidanceProvider(fetcher:typeof fetch=fetch,now=Date.now){
     return pending;
   };
 }
-export const getGuidance=createGuidanceProvider();
+export async function claimDailyGuidanceSlot(directory:string,now=Date.now()):Promise<boolean>{
+  const date=new Date(now).toLocaleDateString("sv-SE",{timeZone:"Asia/Jakarta"});
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return false;
+  try{
+    await mkdir(directory,{recursive:true});
+    // Cross-process atomic reservation; errors fail closed instead of spending quota.
+    const slot=await open(join(directory,date+".lock"),"wx");
+    await slot.close();
+    return true;
+  }catch{return false;}
+}
+
+export const getGuidance=createGuidanceProvider(async (url,init)=>{
+  const directory=join(process.cwd(),".pundira-ai-cache");
+  if(!await claimDailyGuidanceSlot(directory))return new Response(null,{status:429});
+  return fetch(url,init);
+});
+export function getSavedGuidance(){
+  const tips=parseGuidance(seed.tips);
+  return tips?{tips,fresh:Date.now()-Date.parse(seed.generatedAt)<24*60*60_000}:null;
+}
 
 export function applyGuidance(report:FinancialReport,tips:Tips,goals:GoalSummary):FinancialReport{
   const {expense,balance}=report.financialOverview;

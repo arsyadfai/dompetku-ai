@@ -3,7 +3,7 @@ import { demoFinancialReport } from "@/lib/demo-data";
 import { buildFinancialAnalysisContext, type AnalysisRange } from "@/lib/financial-analysis.mjs";
 import { listSavingsGoalSummaries } from "@/lib/savings-goals";
 import { createLocalFinancialReport } from "@/lib/financial-report";
-import { applyGuidance, enrichLocalReport, geminiGuidanceEnabled, getGuidance } from "@/lib/gemini-guidance";
+import { applyGuidance, enrichLocalReport, geminiGuidanceEnabled, getGuidance, getSavedGuidance } from "@/lib/gemini-guidance";
 import { FinancialPrecisionError } from "@/lib/financial-precision";
 import { getReportPeriod } from "@/lib/financial-periods.mjs";
 import { jakartaToday, jsonBody } from "@/lib/validation";
@@ -61,7 +61,11 @@ export async function POST(request: Request) {
     }
         if(useGemini&&context.transactionCount>0){
       if(backend.kind!=="supabase"||!geminiGuidanceEnabled())return privateJson({report,source:"local",warning:"Gemini belum diaktifkan pada mode ini. Insight lokal tetap tersedia."});
+      const saved=getSavedGuidance();
+      // Generic advice is reusable without sending any user-specific data.
+      if(saved?.fresh)return privateJson({report:applyGuidance(report,saved.tips,goalSummary),source:"gemini-guidance-cached"});
       const tips=await getGuidance(process.env.GEMINI_API_KEY!);
+      if(!tips&&saved)return privateJson({report:applyGuidance(report,saved.tips,goalSummary),source:"gemini-guidance-cached"});
       if(!tips)return privateJson({report,source:"local",warning:"Gemini belum tersedia atau kuota habis. Insight lokal tetap tersedia."});
       return privateJson({report:applyGuidance(report,tips,goalSummary),source:"gemini-guidance"});
     }
