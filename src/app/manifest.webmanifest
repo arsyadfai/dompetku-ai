@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "Pundira - Keuangan Pribadi",
+  "short_name": "Pundira",
+  "description": "Catat transaksi, anggaran dan target tabungan.",
+  "lang": "id",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F7F5EF",
+  "theme_color": "#0A3B30",
+  "icons": [
+    {"src":"/brand/pundira-pwa-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"/brand/pundira-pwa-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
+}

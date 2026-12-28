@@ -86,10 +86,10 @@ function stubAuth(t, failure) {
 
 test("Exchange verifies identity and writes dashboard SSR cookies only on success", async t => {
   const network = stubAuth(t);
-  for (const target of ["https://outside.invalid", "//outside.invalid", "/reset-password", "/"]) {
+  for (const target of ["https://outside.invalid", "//outside.invalid", "/reset-password", "/", "/dashboard"]) {
     const cookie = (await start()).cookies.get("pundira_google_pkce");
     const response = await callback("code=example&next=" + encodeURIComponent(target), cookie);
-    assert.equal(response.headers.get("location"), site + "/");
+    assert.equal(response.headers.get("location"), site + "/dashboard");
     assert.equal(response.headers.get("referrer-policy"), "no-referrer");
     assert.match(response.headers.get("cache-control"), /no-store/);
     const session = response.cookies.get("sb-project-auth-token");

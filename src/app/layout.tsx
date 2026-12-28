@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -12,7 +12,10 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+export const viewport: Viewport = { themeColor: "#0A3B30" };
+
 export const metadata: Metadata = {
+  appleWebApp: { capable: true, title: "Pundira", statusBarStyle: "default" },
   title: "Pundira — Keuangan Pribadi",
   description: "Pundira membantu mengelola transaksi, laporan, anggaran, dan insight keuangan pribadi.",
   applicationName: "Pundira",
