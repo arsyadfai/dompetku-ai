@@ -18,3 +18,9 @@ The public non-commercial demonstration contains generated fictional records onl
 
 ## Local release validation (2026-12-28)
 TypeScript, lint, 94 automated tests passed (2 existing live staging checks skipped), production demo build passed. HTTP locally: landing 200 with linked manifest, demo-only API with 54 synthetic transactions as of test date, budget/goals 200, write blocked 403, manifest standalone starts at /dashboard, both icon dimensions verified. Hosted verification pending.
+## Security verification
+- pnpm audit --prod: zero known advisories at verification time (120 dependencies).
+- Production demo headers: deny framing, nosniff, no-referrer, disable camera/mic/geolocation, CSP restrict connections and scripts to this origin; inline scripts/styles needed by static Next hydration and motion are permitted. No claim of complete XSS immunity.
+- Local production HTTP checks: 12 financial mutations and 3 auth endpoints returned 403; analysis returned local demo only; .env.local, .git/config and example database path returned 404.
+- Browser 1440/390/320: no overflow or console errors; PWA manifest/installability errors empty. Test hosted deployment with node scripts/qa-demo-http.mjs https://<demo-domain> (only for the public read-only demo).
+- Private-data launch remains separate: CSP review, rate limits, backup/restore, privacy/terms and hosted auth checks before accepting any real records.
