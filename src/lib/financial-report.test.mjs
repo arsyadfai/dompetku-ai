@@ -85,3 +85,17 @@ test("creates a local fallback from transaction data without inventing recommend
   assert.match(report.findings[0]?.evidence[0]?.value ?? "", /4\.000/);
   assert.deepEqual(report.recommendations, []);
 });
+
+test("accepts server-owned local counts and custom category names with digits", () => {
+  const report = createLocalFinancialReport([
+    { type: "income", amount: 1500000, category: "Gaji" },
+    { type: "expense", amount: 75000, category: "Belanja 24/7" },
+    { type: "expense", amount: 10000, category: "Transportasi" },
+  ]);
+  assert.equal(isFinancialReport(JSON.parse(JSON.stringify(report)), "local"), true);
+  assert.equal(isFinancialReport(report, "gemini"), false);
+  assert.equal(isFinancialReport(createLocalFinancialReport([]), "local"), true);
+  assert.equal(isFinancialReport({...report,financialOverview:{...report.financialOverview,balance:123}}, "local"), false);
+  assert.equal(isFinancialReport({...report,findings:[{...report.findings[0],evidence:[]}]}, "local"), false);
+  assert.equal(isFinancialReport({...report,summary:""}, "local"), false);
+});

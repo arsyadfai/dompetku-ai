@@ -42,7 +42,7 @@ function finalDateOfMonth(month: string) {
 }
 
 export async function listOwnedTransactions(client: SupabaseClient, userId: string, dateRange?: { start: string; end: string }) {
-  const select = "id,user_id,type,amount,category,description,date";
+  const select = "id,user_id,type,amount,category,description,date,wallet_id";
   const rows = await readKeysetPages<RawTransaction>({
     readMaximum: () => {
       let query = client.from("transactions").select("id").eq("user_id", userId);
@@ -65,7 +65,7 @@ export async function listOwnedTransactions(client: SupabaseClient, userId: stri
     if ((type !== "income" && type !== "expense") || !validDate(date)) throw new FinancialDataApiError("Data transaksi tidak valid.", 502);
     return {
       id: safeInteger(row.id, "ID transaksi"),
-      type: type as "income" | "expense",
+      type: type as "income" | "expense", wallet_id: row.wallet_id == null ? null : safeInteger(row.wallet_id, "ID dompet"),
       amount: safeInteger(row.amount, "Nominal transaksi"),
       category: requireText(row.category, "Kategori transaksi"),
       description: requireText(row.description, "Deskripsi transaksi"),
@@ -79,7 +79,7 @@ function requireDatabaseRow(value: unknown, label: string) {
 }
 
 export async function createOwnedTransaction(client: SupabaseClient, input: {
-  type: "income" | "expense"; amount: number; category: string; description: string; date: string;
+  type: "income" | "expense"; amount: number; category: string; description: string; date: string; wallet_id?: number | null;
 }) {
   const { data, error } = await client.from("transactions").insert(input).select("id").single();
   if (error) throwQueryError(error, "Transaksi tidak dapat disimpan.");
@@ -87,7 +87,7 @@ export async function createOwnedTransaction(client: SupabaseClient, input: {
 }
 
 export async function updateOwnedTransaction(client: SupabaseClient, userId: string, id: number, input: {
-  type: "income" | "expense"; amount: number; category: string; description: string; date: string;
+  type: "income" | "expense"; amount: number; category: string; description: string; date: string; wallet_id?: number | null;
 }) {
   const { data, error } = await client.from("transactions").update(input).eq("id", id).eq("user_id", userId).select("id");
   if (error) throwQueryError(error, "Transaksi tidak dapat diperbarui.");

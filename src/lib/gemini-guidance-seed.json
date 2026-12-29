@@ -1,0 +1,30 @@
+{
+  "model": "gemini-3.1-flash-lite",
+  "generatedAt": "2026-12-28T15:13:45.836Z",
+  "tips": {
+    "surplus": {
+      "title": "Nikmati Kelebihan Dana Dengan Bijak",
+      "explanation": "Saat pemasukan lebih besar dari pengeluaran, simpan sisa dana tersebut sebagai cadangan untuk kebutuhan mendesak di masa depan agar kondisi keuangan tetap terjaga dengan aman."
+    },
+    "deficit": {
+      "title": "Atasi Pengeluaran Yang Terlalu Besar",
+      "explanation": "Jika pengeluaran melebihi pemasukan, segera tinjau kembali daftar belanja dan kurangi kebutuhan yang tidak mendesak agar kondisi keuangan kembali stabil dan tidak membebani diri sendiri."
+    },
+    "balanced": {
+      "title": "Jaga Keseimbangan Keuangan Tetap Stabil",
+      "explanation": "Kondisi seimbang adalah awal yang baik, teruslah memantau arus uang agar tetap konsisten dan tidak ada pengeluaran yang tidak terduga di kemudian hari."
+    },
+    "spending": {
+      "title": "Tinjau Ulang Pola Belanja Harian",
+      "explanation": "Periksa kembali setiap kategori pengeluaran untuk memastikan uang digunakan pada hal yang benar-benar penting dan hindari kebiasaan belanja yang tidak memberikan manfaat jangka panjang."
+    },
+    "saving": {
+      "title": "Bangun Kebiasaan Menabung Secara Rutin",
+      "explanation": "Mulailah menyisihkan sebagian kecil uang secara konsisten setiap kali menerima pemasukan agar memiliki dana cadangan yang cukup untuk berbagai keperluan di masa mendatang."
+    },
+    "recording": {
+      "title": "Mulai Catat Setiap Arus Uang",
+      "explanation": "Mencatat setiap pemasukan dan pengeluaran membantu memahami ke mana uang pergi sehingga pengelolaan keuangan menjadi lebih terarah dan mudah dipantau setiap saat."
+    }
+  }
+}

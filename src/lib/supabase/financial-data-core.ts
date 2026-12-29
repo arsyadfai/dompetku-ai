@@ -18,6 +18,7 @@ type MaxResult<Row> = { data: Row | null; error: DbError };
 
 export function throwQueryError(error: DbError, fallback: string): never {
   if (error?.code === "22003") throw new FinancialPrecisionError();
+  if (error?.code === "23514") throw new FinancialDataApiError("Kategori atau dompet tidak tersedia.", 400);
   if (error?.code === "23505") throw new FinancialDataApiError(fallback, 409);
   if (error?.code === "23503") throw new FinancialDataApiError("Target atau data terkait tidak ditemukan.", 404);
   if (error?.code === "42501") throw new FinancialDataApiError("Sesi tidak aktif atau akses tidak diizinkan.", 401);

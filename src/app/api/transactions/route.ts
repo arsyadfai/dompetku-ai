@@ -41,7 +41,7 @@ export async function POST(request: Request) {
   let body: Record<string, unknown>;
   try { body = await request.json() as Record<string, unknown>; }
   catch { return privateJson({ error: "Invalid JSON" }, 400); }
-  if (!body || typeof body !== "object" || Array.isArray(body) || !validTransaction(body)) {
+  if (!body || typeof body !== "object" || Array.isArray(body) || !validTransaction(body, undefined, backend.kind === "supabase")) {
     return privateJson({ error: "Periksa kembali data transaksi dan pastikan tanggal tidak melewati hari ini." }, 400);
   }
 
@@ -54,7 +54,8 @@ export async function POST(request: Request) {
   };
   if (backend.kind === "supabase") {
     try {
-      return privateJson(await createOwnedTransaction(backend.session.client, input), 201);
+      if (body.wallet_id != null && (typeof body.wallet_id !== "number" || !Number.isSafeInteger(body.wallet_id) || body.wallet_id < 1)) return privateJson({ error: "Dompet tidak valid." }, 400);
+      return privateJson(await createOwnedTransaction(backend.session.client, { ...input, wallet_id: body.wallet_id as number | null | undefined }), 201);
     } catch (error) {
       return financialErrorResponse(error, "Transaksi tidak dapat disimpan.");
     }
@@ -80,7 +81,7 @@ export async function PUT(request: Request) {
   let body: Record<string, unknown>;
   try { body = await request.json() as Record<string, unknown>; }
   catch { return privateJson({ error: "Invalid JSON" }, 400); }
-  if (!body || typeof body !== "object" || Array.isArray(body) || !Number.isSafeInteger(body.id) || !validTransaction(body)) {
+  if (!body || typeof body !== "object" || Array.isArray(body) || !Number.isSafeInteger(body.id) || !validTransaction(body, undefined, backend.kind === "supabase")) {
     return privateJson({ error: "Periksa kembali data transaksi dan pastikan tanggal tidak melewati hari ini." }, 400);
   }
   const id = body.id as number;
@@ -94,7 +95,8 @@ export async function PUT(request: Request) {
 
   if (backend.kind === "supabase") {
     try {
-      const updated = await updateOwnedTransaction(backend.session.client, backend.session.userId, id, input);
+      if (body.wallet_id != null && (typeof body.wallet_id !== "number" || !Number.isSafeInteger(body.wallet_id) || body.wallet_id < 1)) return privateJson({ error: "Dompet tidak valid." }, 400);
+      const updated = await updateOwnedTransaction(backend.session.client, backend.session.userId, id, { ...input, ...(body.wallet_id !== undefined ? {wallet_id:body.wallet_id as number | null}: {}) });
       return updated ? privateJson({ ok: true }) : privateJson({ error: "Transaksi tidak ditemukan." }, 404);
     } catch (error) {
       return financialErrorResponse(error, "Transaksi tidak dapat diperbarui.");

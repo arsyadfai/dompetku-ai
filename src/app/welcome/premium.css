@@ -16,7 +16,7 @@
 .p-hero-texture::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#062b2238,transparent 35%,#062b2200 66%,#031a1588)}
 .p-hero-inner{padding-top:20px;padding-bottom:20px}.p-hero-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .p-motion-toggle{display:inline-flex;align-items:center;min-height:44px;padding:6px 12px;background:transparent;border:1px solid #557f68;color:#dbece0;font-size:11px;font-weight:650;white-space:nowrap}
-.p-hero-brand{font-size:clamp(95px,15.8vw,214px);font-weight:760;letter-spacing:-.074em;line-height:.91;text-align:center;color:#e5f1e5;margin:5px 0 12px;text-shadow:0 7px 0 #84b59922,0 24px 42px #00160f6b;overflow:hidden;pointer-events:none}.p-hero-brand span{color:var(--p-coral);text-shadow:0 10px 32px #d4815877}
+.p-hero-brand{font-size:clamp(95px,15.8vw,214px);font-weight:760;letter-spacing:-.074em;line-height:.91;text-align:center;color:#e5f1e5;margin:5px 0 12px;text-shadow:0 2px 0 #b0d1bd90,0 5px 0 #6d9f8880,0 8px 1px #285342bb,0 15px 20px #00160f75;overflow:visible;padding-bottom:.08em;pointer-events:none}.p-hero-brand span{color:var(--p-coral);text-shadow:0 3px 0 #bb735bbb,0 9px 18px #e6966440}
 .p-hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr) minmax(0,.69fr);gap:clamp(18px,3vw,42px);align-items:center;padding:5px 0 22px}
 .p-hero-copy{display:grid;align-content:center;gap:13px;min-width:0;padding:7px 0}.p-hero-copy .p-kicker{font-size:10px;letter-spacing:1.5px}
 .p-hero-copy h1{font-size:clamp(31px,3.5vw,51px);font-weight:690;line-height:1.06;letter-spacing:-.046em;color:#f8f6f1;overflow-wrap:anywhere}.p-hero-copy h1 em{color:var(--p-coral)}
@@ -106,3 +106,25 @@
 /* Exact progress ring: 60% corresponds to the displayed value. */
 .p-goal-meter{position:relative;isolation:isolate;border:0;background:conic-gradient(#a94a31 0 60%,#dcb49b 60% 100%)}
 .p-goal-meter::before{content:"";position:absolute;inset:9px;border-radius:50%;background:#fff8ef;z-index:-1}
+
+/* Original scalable hero typography, with only the i-dot accented.
+   One orange hue across illustrations, titles and graphs; text tones vary only
+   to retain legibility on light and dark surfaces. */
+.premium{
+ --p-brand-orange:#c86540;--p-orange-text:#a94724;--p-orange-on-dark:#efa481;
+ --p-orange:var(--p-orange-text);--p-coral:var(--p-brand-orange);
+ --lp-orange:var(--p-brand-orange);--negative:var(--p-orange-text);
+}
+.p-hero-brand .p-hero-i{position:relative;display:inline-block;color:inherit;text-shadow:inherit;line-height:inherit}
+.p-hero-brand .p-hero-i::after{content:"i";position:absolute;inset:0;color:var(--p-brand-orange);text-shadow:none;clip-path:inset(-.03em -.12em 72% -.12em)}
+.premium :is(.p-hero-copy h1,.p-section-heading h2,.p-product-copy h2,.p-security h2,.p-final h2,.p-faq h2) em{color:var(--p-brand-orange)}
+.p-kicker-light{color:var(--p-orange-on-dark)}
+.p-kicker-light i,.p-hero-budget .p-track i,.p-spark i:nth-child(2n),.p-feature-goal .p-icon,.premium .lp-preview-top i:first-child{background:var(--p-brand-orange)}
+.p-hero-budget strong,.p-goal-meter,.p-ticket-icon.out,.p-ticket-row>strong.p-coral{color:var(--p-orange-text)}
+.p-goal-meter{background:conic-gradient(var(--p-brand-orange) 0 60%,#dcb49b 60% 100%)}
+.premium .lp-preview-frame{--negative:var(--p-orange-text);--lp-orange:var(--p-brand-orange)}
+@media(prefers-color-scheme:dark){
+ .premium{--p-orange:var(--p-orange-on-dark)}
+ .p-ticket-row>strong.p-coral,.p-ticket-icon.out{color:var(--p-orange-on-dark)}
+ .p-ticket-icon.out{background:#4b3027}
+}
